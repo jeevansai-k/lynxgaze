@@ -13,8 +13,11 @@ data_dir: ./data
 # postgresql+psycopg://user@host/db and pass the password via LYNX_DATABASE_URL.
 database_url: null
 
-# Scans, findings and raw output older than this are purged (`lynx purge`, M2).
+# Scans, findings and raw output older than this are deleted, and the sensitive
+# parts of their audit entries (seed, purpose) are redacted.
 retention_days: 30
+# Purge expired data automatically before each scan (otherwise run `lynx purge`).
+retention_auto_purge: true
 # Re-running the same tool on the same seed within this window reuses the result.
 cache_ttl_hours: 24
 # Maximum number of tools running at the same time within one scan.
@@ -30,6 +33,15 @@ sandbox:
   max_output_mb: 50        # stdout/stderr cap per tool run
   kill_grace_seconds: 5    # SIGTERM -> SIGKILL delay on timeout
   tools_bin_dirs: [/opt/lynx-tools/bin]
+
+circuit_breaker:
+  failure_threshold: 3     # consecutive failed runs before a tool is skipped
+  cooldown_minutes: 30     # then one trial run decides if it is healthy again
+
+rate_limit:                # for adapters that make HTTP requests themselves
+  per_second: 1.0
+  burst: 2
+  hosts: {}                # e.g. {api.example.com: 0.5}
 
 scope:
   # strict: domain/ip/url seeds must match an active scope below.
@@ -47,12 +59,18 @@ adapters:
   sherlock:
     enabled: true
     timeout_seconds: 300
+    retries: 1               # extra attempts after a transient failure
+    retry_backoff_seconds: 5
+    max_concurrent_runs: 1
     options:
       site_timeout: 20       # seconds per site
       use_local_data: true   # use the site list shipped with the pinned version
   maigret:
     enabled: true
     timeout_seconds: 600
+    retries: 1
+    retry_backoff_seconds: 5
+    max_concurrent_runs: 1
     options:
       top_sites: 500
       site_timeout: 20

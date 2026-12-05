@@ -68,6 +68,12 @@ class AdapterSettings(_Strict):
     enabled: bool = True
     timeout_seconds: float = Field(default=300.0, gt=0)
     binary: str | None = None
+    # Extra attempts after a failure the adapter marks as transient (never after a
+    # timeout or a parse error), with exponential backoff and jitter.
+    retries: int = Field(default=1, ge=0, le=5)
+    retry_backoff_seconds: float = Field(default=5.0, ge=0)
+    # How many runs of this tool may execute at once in one Lynx Gaze process.
+    max_concurrent_runs: int = Field(default=1, ge=1)
     options: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("options")
@@ -105,6 +111,21 @@ class ScopeSettings(_Strict):
     scopes: list[ScopeDefinition] = Field(default_factory=list)
 
 
+class CircuitBreakerSettings(_Strict):
+    # After this many consecutive failed runs, a tool is skipped ("circuit open")...
+    failure_threshold: int = Field(default=3, ge=1)
+    # ...for this long; then one trial run decides whether it is healthy again.
+    cooldown_minutes: float = Field(default=30.0, ge=0)
+
+
+class RateLimitSettings(_Strict):
+    """Per-host request rate for adapters that make HTTP requests themselves."""
+
+    per_second: float = Field(default=1.0, gt=0)
+    burst: int = Field(default=2, ge=1)
+    hosts: dict[str, float] = Field(default_factory=dict, description="host -> requests/second")
+
+
 def _default_adapters() -> dict[str, AdapterSettings]:
     return {
         "sherlock": AdapterSettings(
@@ -129,11 +150,15 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     database_url: str | None = None
     retention_days: int = Field(default=30, ge=1)
+    # Delete expired scans automatically before each new scan.
+    retention_auto_purge: bool = True
     cache_ttl_hours: float = Field(default=24.0, ge=0)
     max_parallel_adapters: int = Field(default=4, ge=1)
     log: LogSettings = Field(default_factory=LogSettings)
     sandbox: SandboxSettings = Field(default_factory=SandboxSettings)
     scope: ScopeSettings = Field(default_factory=ScopeSettings)
+    circuit_breaker: CircuitBreakerSettings = Field(default_factory=CircuitBreakerSettings)
+    rate_limit: RateLimitSettings = Field(default_factory=RateLimitSettings)
     adapters: dict[str, AdapterSettings] = Field(default_factory=_default_adapters)
 
     @classmethod
