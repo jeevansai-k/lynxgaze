@@ -9,10 +9,25 @@ at the versions pinned, with hashes, in `tools/<name>.txt`.
 |---|---|---|---|
 | Sherlock (`sherlock-project`) | 0.16.2 | MIT | https://github.com/sherlock-project/sherlock |
 | Maigret | 0.6.7 | MIT | https://github.com/soxoj/maigret |
+| Holehe | 1.61 at commit `14da70f588538936b20d238783c5e28a0772a2b3` | **GPL-3.0** | https://github.com/megadose/holehe (exact source: that commit) |
 
-Tools added in later milestones (with their licences) will be listed here when
-they are added, including GPL-licensed tools such as theHarvester (GPL-2.0-only),
-Holehe (GPL-3.0) and ExifTool (Perl Artistic or GPL).
+Holehe runs in its own virtualenv, together with `requests` (Apache-2.0), which
+its 2024 Facebook module imports without declaring it. Lynx Gaze never imports
+Holehe. An image containing Holehe must be distributed with Holehe's licence
+and its corresponding source (the commit above) or a written offer for it.
+
+Tools planned for later milestones include theHarvester (GPL-2.0-only) and
+ExifTool (Perl Artistic or GPL).
+
+## Data
+
+| Data | Version | Licence | Source |
+|---|---|---|---|
+| WhatsMyName `wmn-data.json` | commit `abcb19d` (2026-11-09), sha256 `a8b8385b…` | CC BY-SA 4.0, © Micah Hoffman and contributors | https://github.com/WebBreacher/WhatsMyName |
+
+The dataset is downloaded unmodified at install time and is not part of Lynx
+Gaze's source. `tests/fixtures/whatsmyname/wmn-excerpt.json` is an excerpt under
+the same CC BY-SA 4.0 licence.
 
 ## Obligations when distributing images
 

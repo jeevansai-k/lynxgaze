@@ -11,7 +11,17 @@ below are part of the product, not optional extras.
 * Use leaked credentials, breach dumps, combo lists or infostealer logs
   (theHarvester's credential and stealer sources are blocked in code, M4).
 * Trigger password-reset or account-recovery flows (Holehe always runs with
-  `--no-password-recovery`, M3).
+  `--no-password-recovery`), or keep the partial recovery emails and phone
+  numbers some sites reveal.
+* Collect or store whether someone has an account on an adult, dating, health,
+  religious or political platform. These reveal special-category data (GDPR
+  Art. 9), and the tools are often wrong: Holehe reported a reserved address that
+  nobody owns as registered on two adult sites. Tools are told to skip these
+  platforms where they can, and every remaining result is filtered out before
+  anything is stored, including raw tool output. The list is built in and can
+  only be extended (`withheld_platforms`).
+* Look up who owns a phone number. Phone seeds get offline numbering-plan facts
+  only.
 * Access private accounts or non-public systems.
 * Turn a person's name into username guesses, run face recognition, track
   location, or re-scan people on a schedule.

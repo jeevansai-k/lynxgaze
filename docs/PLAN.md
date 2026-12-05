@@ -1,6 +1,6 @@
 # Lynx Gaze: verification report and plan
 
-Status: approved 2026-12-05. Licence decision: **Apache-2.0**. Done: M0, M1, M2 (0.2.0).
+Status: approved 2026-12-05. Licence decision: **Apache-2.0**. Done: M0, M1, M2 (0.2.0), M3 (0.3.0).
 
 ## Phase 0: upstream verification (2026-12-05)
 
@@ -87,7 +87,7 @@ credited, never relicensed.
 | M0 ✅ | Tooling, config, logging, classification, DB + migrations, artifact store, consent, scope, audit log, CLI basics | `lynx init/classify/audit/scope` work; tests, ruff, mypy pass |
 | M1 ✅ | Username → Sherlock + Maigret → normalize, dedupe, score → JSON, GraphML, HTML | Real and recorded runs; one tool failing yields `completed_degraded`; cache reuse; schema-validated JSON; Docker image |
 | M2 ✅ | `lynx doctor`, circuit breaker, retries, rate limiter, PDF, retention purge, `forget` | Timeouts, backoff and purge proven by tests |
-| M3 | Holehe (safe flags), phonenumbers, WhatsMyName optional | Password recovery never enabled (test) |
+| M3 ✅ | Holehe (safe flags), phonenumbers, WhatsMyName optional | Password recovery never enabled (test) |
 | M4 | Amass passive, theHarvester passive, RDAP + DNS | Out-of-scope refused; blocked sources cannot be enabled |
 | M5 | Shodan, Censys Platform, VirusTotal, TinEye | Mocked API tests; live use untested until keys exist |
 | M6 | FastAPI, worker, Postgres, auth, dashboard, `docker compose up` | Playwright smoke test; hostile tool output escaped |

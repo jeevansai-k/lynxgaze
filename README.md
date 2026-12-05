@@ -1,14 +1,14 @@
 # Lynx Gaze
 
-Lynx Gaze is an open-source OSINT workspace. You give it one seed (a username
-today; email, phone, domain, IP and image seeds are planned) and it runs every
+Lynx Gaze is an open-source OSINT workspace. You give it one seed (a username,
+email address or phone number today; domain, IP and image seeds are planned) and
+it runs every
 relevant open-source tool in parallel, merges their results into one entity
 graph, scores how much the tools agree, and writes one report. Guardrails are
 built in: terms acceptance, a recorded purpose for every scan, authorized
 scopes, a tamper-evident audit log and a retention limit.
 
-**Status: milestone M2 (username scans with Sherlock + Maigret; retries,
-circuit breaker, retention, erasure, `lynx doctor` and PDF reports).** The plan,
+**Status: milestone M3 (0.3.0).** The plan,
 the verified tool inventory and the roadmap are in [docs/PLAN.md](docs/PLAN.md).
 Read [ETHICS.md](ETHICS.md) before use.
 
@@ -39,7 +39,7 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
-scripts/install-tools.sh /opt/lynx-tools        # pinned Sherlock + Maigret, one venv each (needs write access)
+scripts/install-tools.sh /opt/lynx-tools        # pinned Sherlock, Maigret, Holehe + WhatsMyName data (needs write access)
 uv run lynx init
 uv run lynx tools                               # health of every tool
 uv run lynx scan mozilla -p "Brand presence check for our org" -l own_assets
@@ -47,6 +47,18 @@ uv run lynx scan mozilla -p "Brand presence check for our org" -l own_assets
 
 To install the tools somewhere else, pass another prefix and set
 `sandbox.tools_bin_dirs` (or `LYNX_SANDBOX__TOOLS_BIN_DIRS='["<prefix>/bin"]'`).
+
+## What each seed type runs
+
+| Seed | Tools | Notes |
+|---|---|---|
+| username | Sherlock, Maigret, WhatsMyName (off by default) | WhatsMyName's dataset was archived on 2026-11-09; enable it with `adapters.whatsmyname.enabled: true` or `LYNX_ADAPTERS__WHATSMYNAME__ENABLED=true` |
+| email | Holehe | Always with `--no-password-recovery`; its positives are weak evidence |
+| phone | phoneinfo | Offline numbering-plan facts only (region, line type, original carrier, time zones); no reverse lookup |
+| domain, IP, URL, image, name | none yet | Classified, policy-checked and audited; domain/IP arrive in M4 |
+
+Results on adult, dating, health, religious and political platforms are never
+collected or stored, by any tool (see [ETHICS.md](ETHICS.md)).
 
 ## Commands
 
@@ -151,15 +163,21 @@ The offline tests drive the real adapters with fake tool binaries that replay
 recorded output (`tests/fixtures/`), including crashes, hangs and changed
 output formats.
 
-## Known limitations (M2)
+## Known limitations (M3)
 
-* Only username seeds run tools. Other seed types are classified and audited,
-  and the scan completes with "no applicable tools".
+* Domain, IP, URL, image and name seeds run no tools yet.
+* Holehe is unmaintained (last commit 2024-09). On a reserved address that nobody
+  owns it reported 11 sites as "used", so its results are low-confidence and
+  stay `unverified` unless another tool agrees. It also contacts PyPI on every
+  run to look for updates (Lynx Gaze blocks the update itself).
+* WhatsMyName's detections are frozen; in a live check about 44% of sites gave
+  an unexpected response. It is off by default.
+* A Holehe or WhatsMyName check that a site blocks or rate-limits is reported as
+  inconclusive, never as "not registered".
 * Confidence values are uncalibrated judgment calls (see docs/scoring.md).
-* The per-host rate limiter is built and tested, but no adapter uses it yet:
-  Sherlock and Maigret make their own requests, so Lynx Gaze limits them by
-  concurrency (`max_concurrent_runs`, Maigret's `max_connections`). HTTP-based
-  adapters from M3 onward will use it.
+* The per-host rate limiter applies to the WhatsMyName checker. Sherlock,
+  Maigret and Holehe make their own requests, so Lynx Gaze limits them by
+  concurrency instead (`max_concurrent_runs`, Maigret's `max_connections`).
 * Maigret only reports found accounts, so a Maigret run broken by network
   trouble cannot be told apart from one that found little.
 * Audit events written by 0.1.0 store the seed in plain text and cannot be

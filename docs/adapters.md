@@ -26,7 +26,13 @@ reports and the audit log.
 6. **Keep the evidence.** Store stdout, stderr and any report file with
    `ctx.store(...)`, and set `artifact_sha256` and `artifact_locator` on every
    finding so a reader can find the exact line it came from.
-7. **Secrets only from the environment.** Declare `required_secrets` and read
+7. **Apply the special-category policy.** Skip withheld platforms at the source
+   when the tool allows it, and filter `ctx.policy` from both findings and any
+   raw output before calling `ctx.store` (`ctx.store_process_output` already
+   filters stdout and stderr line by line). Do not keep recovery contact data.
+8. **HTTP adapters use the shared limiter.** Call `await ctx.rate_limiter.acquire(url)`
+   before every request and `ctx.rate_limiter.pause(url, seconds)` on 429.
+9. **Secrets only from the environment.** Declare `required_secrets` and read
    them with `lynxgaze.config.get_secret`. Never log them or put them in argv
    (use a config file in `ctx.workdir` or an environment variable passed with
    `extra_env`).

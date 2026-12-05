@@ -3,6 +3,36 @@
 All notable changes. Versions follow semantic versioning; before 1.0, minor
 versions may change the database schema (migrations run automatically).
 
+## 0.3.0 (2026-12-05) — M3: email and phone seeds, WhatsMyName
+
+### Added
+- Holehe adapter for email seeds, pinned to commit 14da70f (2024-09-10): always
+  `--no-password-recovery`; results parsed from its text output (its CSV export
+  crashes); its self-update attempt is blocked by a `pip` shim and reported;
+  recovery emails, phone numbers and names it prints are discarded.
+- `phoneinfo` adapter for phone seeds: offline region, line type, original
+  carrier and time zones from libphonenumber.
+- WhatsMyName adapter: Lynx Gaze's own GET-only checker over the archived
+  dataset (pinned by commit and sha256 in `tools/data.lock`), using the per-host
+  rate limiter. Off by default.
+- Special-category data policy (`lynxgaze.guardrails.sensitive`): adult,
+  dating, health, religious and political platforms are excluded at the source
+  where possible and filtered from findings and stored raw output everywhere.
+  `withheld_platforms` adds more.
+- `registered_on` relationship (email -> account); `lynx forget` erases email
+  accounts too.
+- Installer support for commit-pinned tools (`tools/<name>.src`) and verified
+  data files (`tools/data.lock`).
+
+### Changed
+- Maigret runs with `--exclude-tags` for sensitive categories; Sherlock rows on
+  withheld platforms (e.g. 7Cups) are dropped before storage.
+
+### Fixed
+- A config file that listed only some adapters dropped the built-in defaults of
+  the others, which would have enabled WhatsMyName. Adapter settings are now
+  merged over the defaults.
+
 ## 0.2.0 (2026-12-05) — M2: reliability, retention and PDF
 
 ### Added

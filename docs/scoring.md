@@ -15,6 +15,9 @@ labelled set of recorded results; until then, treat the score as a ranking aid.
 | Maigret | "Claimed" | 0.50 |
 | Maigret | "Claimed" and profile fields extracted from the page | 0.70 |
 | Maigret | result from a search-type check (`is_similar`) | 0.15 |
+| WhatsMyName | "found" (frozen detections) | 0.40 |
+| Holehe | "email used" (false positives seen on a reserved address) | 0.35 |
+| phoneinfo | valid number (offline numbering plan) / invalid | 0.90 / 0.30 |
 | any | absent / inconclusive | 0.00 |
 
 ## Combining findings
