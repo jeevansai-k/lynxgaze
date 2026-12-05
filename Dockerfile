@@ -22,14 +22,26 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PYTHON=/usr/local/bin/python3.13
 COPY --from=uv /uv /usr/local/bin/uv
 
-# --- third-party tools (separate virtualenvs, hash-locked) ----------------------
+# --- third-party tools and data (separate virtualenvs, hash-locked) --------------
 FROM base AS tools
+# git fetches commit-pinned tools (tools/*.src); curl fetches tools/data.lock.
+# Both stay in this build stage only.
+RUN --mount=type=secret,id=extra_ca,required=false \
+    set -eu; \
+    sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources; \
+    CA_OPT=""; \
+    if [ -s /run/secrets/extra_ca ]; then \
+      cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca.pem; \
+      CA_OPT="-o Acquire::https::CAInfo=/tmp/ca.pem"; fi; \
+    apt-get $CA_OPT update; \
+    apt-get $CA_OPT install -y --no-install-recommends git curl; \
+    rm -rf /var/lib/apt/lists/*
 COPY tools/ /build/tools/
 COPY scripts/install-tools.sh /build/scripts/install-tools.sh
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then \
       cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca.pem; \
-      export SSL_CERT_FILE=/tmp/ca.pem; fi; \
+      export SSL_CERT_FILE=/tmp/ca.pem CURL_CA_BUNDLE=/tmp/ca.pem GIT_SSL_CAINFO=/tmp/ca.pem; fi; \
     /build/scripts/install-tools.sh /opt/lynx-tools
 
 # --- Lynx Gaze itself ------------------------------------------------------------
