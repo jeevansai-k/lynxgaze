@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from typer.testing import CliRunner
+
+from lynxgaze.cli import app
+
+from ..fakes import fake_maigret, fake_sherlock
+
+runner = CliRunner()
+
+
+def _config(tmp_path: Path, tools_bin: Path) -> Path:
+    cfg = tmp_path / "lynxgaze.yaml"
+    cfg.write_text(
+        f"operator: tester\ndata_dir: {tmp_path / 'data'}\n"
+        f"sandbox:\n  tools_bin_dirs: [{tools_bin}]\n"
+        f"adapters:\n  sherlock:\n    binary: {tools_bin / 'sherlock'}\n"
+        f"  maigret:\n    binary: {tools_bin / 'maigret'}\n"
+    )
+    return cfg
+
+
+def test_scan_end_to_end_offline(tmp_path: Path, tools_bin: Path) -> None:
+    fake_sherlock(tools_bin)
+    fake_maigret(tools_bin)
+    cfg = _config(tmp_path, tools_bin)
+    args = ["scan", "mozilla", "-c", str(cfg), "-p", "CLI end-to-end test run", "-l", "other"]
+
+    refused = runner.invoke(app, args)
+    assert refused.exit_code != 0
+    assert "lynx init" in refused.output
+
+    assert runner.invoke(app, ["init", "-c", str(cfg), "--accept-terms"]).exit_code == 0
+    result = runner.invoke(app, [*args, "--out", str(tmp_path / "out")])
+    assert result.exit_code == 0, result.output
+    assert "completed" in result.stdout
+    assert "corroborated" in result.stdout
+    report_json = next((tmp_path / "out").glob("*.json"))
+    data = json.loads(report_json.read_text())
+    assert data["scan"]["purpose"] == "CLI end-to-end test run"
+
+    listed = runner.invoke(app, ["scans", "-c", str(cfg)])
+    scan_id = data["scan"]["id"]
+    assert scan_id in listed.stdout
+    again = runner.invoke(
+        app, ["report", scan_id[:8], "-c", str(cfg), "-f", "html", "--out", str(tmp_path / "re")]
+    )
+    assert again.exit_code == 0, again.output
+    assert next((tmp_path / "re").glob("*.html")).is_file()
+    assert runner.invoke(app, ["audit", "verify", "-c", str(cfg)]).exit_code == 0
+
+
+def test_scan_rejects_short_purpose_and_bad_seed(tmp_path: Path, tools_bin: Path) -> None:
+    cfg = _config(tmp_path, tools_bin)
+    runner.invoke(app, ["init", "-c", str(cfg), "--accept-terms"])
+    short = runner.invoke(app, ["scan", "mozilla", "-c", str(cfg), "-p", "x", "-l", "other"])
+    assert short.exit_code == 3
+    bad = runner.invoke(
+        app, ["scan", "-c", str(cfg), "-p", "a valid purpose here", "-l", "other", "--", "-rf"]
+    )
+    assert bad.exit_code == 1
+
+
+def test_tools_command_reports_health(tmp_path: Path, tools_bin: Path) -> None:
+    fake_sherlock(tools_bin)
+    cfg = _config(tmp_path, tools_bin)
+    result = runner.invoke(app, ["tools", "-c", str(cfg)])
+    assert result.exit_code == 0
+    lines = {line.split()[0]: line for line in result.stdout.splitlines()}
+    assert "healthy" in lines["sherlock"] and "0.16.2" in lines["sherlock"]
+    assert "unavailable" in lines["maigret"]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
 from datetime import date
@@ -14,10 +15,14 @@ import typer
 from lynxgaze import __version__
 from lynxgaze.classify import SeedError, classify, normalize
 from lynxgaze.context import AppContext
-from lynxgaze.domain import LegalBasis, SeedType
+from lynxgaze.domain import LegalBasis, ScanStatus, SeedType
+from lynxgaze.engine.orchestrator import Orchestrator, ScanRequest
 from lynxgaze.guardrails import consent, policy
-from lynxgaze.guardrails.audit import verify_chain
+from lynxgaze.guardrails.audit import append_event, verify_chain
 from lynxgaze.guardrails.terms import TERMS_TEXT, TERMS_VERSION
+from lynxgaze.reports.model import build_report, json_schema
+from lynxgaze.reports.render import ReportFormat, write_reports
+from lynxgaze.storage import repo
 
 app = typer.Typer(
     name="lynx",
@@ -234,3 +239,179 @@ def scope_check(
     )
     if not decision.allowed:
         raise typer.Exit(1)
+
+
+# -- M1: scanning and reports ---------------------------------------------------
+
+DEFAULT_FORMATS = "json,graphml,html"
+
+
+def _parse_formats(value: str) -> list[ReportFormat]:
+    try:
+        return [ReportFormat(v.strip().lower()) for v in value.split(",") if v.strip()]
+    except ValueError as exc:
+        choices = ", ".join(f.value for f in ReportFormat)
+        raise _fail(f"unknown report format in {value!r}; choose from {choices}") from exc
+
+
+def _export(ctx: AppContext, scan_id: str, out: Path | None, formats: list[ReportFormat]) -> None:
+    with ctx.db.session() as session:
+        scan = repo.get_scan(session, scan_id)
+        if scan is None:
+            raise _fail(f"scan not found: {scan_id}")
+        report = build_report(session, scan)
+        target = out or ctx.settings.reports_dir / scan.id
+        paths = write_reports(report, target, formats)
+        append_event(
+            session,
+            actor=ctx.operator,
+            action="report.export",
+            target=scan.id,
+            details={"formats": [f.value for f in formats], "paths": [str(p) for p in paths]},
+        )
+    for p in paths:
+        typer.echo(f"  {p}")
+
+
+@app.command()
+def scan(
+    seed: Annotated[
+        str, typer.Argument(help="Username, email, domain, ... (type is auto-detected)")
+    ],
+    purpose: Annotated[
+        str,
+        typer.Option(
+            "--purpose", "-p", help="Why you are running this scan (recorded in the audit log)"
+        ),
+    ],
+    legal_basis: Annotated[
+        LegalBasis, typer.Option("--legal-basis", "-l", help="Lawful basis for processing")
+    ],
+    config: ConfigOption = None,
+    seed_type: Annotated[
+        SeedType | None, typer.Option("--type", "-t", help="Skip auto-detection")
+    ] = None,
+    tool: Annotated[
+        list[str] | None, typer.Option("--tool", help="Only run these tools (repeatable)")
+    ] = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Ignore cached tool results")
+    ] = False,
+    out: Annotated[Path | None, typer.Option(help="Report directory")] = None,
+    formats: Annotated[
+        str, typer.Option("--format", "-f", help="Comma-separated: json, graphml, html")
+    ] = DEFAULT_FORMATS,
+) -> None:
+    """Run every applicable tool on SEED and write the reports."""
+    report_formats = _parse_formats(formats)
+    try:
+        if seed_type is not None:
+            parsed = normalize(seed, seed_type)
+        else:
+            classification = classify(seed)
+            parsed = classification.seed
+            if classification.ambiguous:
+                alts = ", ".join(t.value for t in classification.alternatives)
+                typer.secho(
+                    f"note: treating {seed!r} as {parsed.type.value} (could also be: {alts}); "
+                    "use --type to choose",
+                    fg=typer.colors.YELLOW,
+                    err=True,
+                )
+    except SeedError as exc:
+        raise _fail(f"invalid seed: {exc}") from exc
+
+    ctx = _context(config)
+    try:
+        orchestrator = Orchestrator(ctx)
+        request = ScanRequest(
+            seed=parsed,
+            purpose=purpose,
+            legal_basis=legal_basis,
+            tools=tuple(tool or ()),
+            use_cache=not no_cache,
+        )
+        try:
+            outcome = asyncio.run(orchestrator.scan(request))
+        except consent.ConsentRequiredError as exc:
+            raise _fail(str(exc)) from exc
+        except ValueError as exc:
+            raise _fail(str(exc)) from exc
+
+        if outcome.status is ScanStatus.REFUSED:
+            raise _fail(f"scan refused: {outcome.refused_reason}", code=3)
+
+        color = (
+            typer.colors.GREEN if outcome.status is ScanStatus.COMPLETED else typer.colors.YELLOW
+        )
+        typer.secho(f"scan {outcome.scan_id}: {outcome.status.value}", fg=color, bold=True)
+        for warning in outcome.warnings:
+            typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW)
+        for t in outcome.tools:
+            cached = " (cached)" if t.cache_hit else ""
+            line = f"  {t.adapter:<10} {t.status.value:<8} {t.findings:>5} findings{cached}"
+            typer.echo(line + (f"  {t.error[:160]}" if t.error else ""))
+        with ctx.db.session() as session:
+            stored = repo.get_scan(session, outcome.scan_id)
+            by_status = build_report(session, stored).summary.entities_by_status if stored else {}
+        counts = ", ".join(f"{k}: {v}" for k, v in sorted(by_status.items()))
+        typer.echo(f"results: {counts or 'none'}")
+        typer.echo("reports:")
+        _export(ctx, outcome.scan_id, out, report_formats)
+    finally:
+        ctx.close()
+
+
+@app.command()
+def tools(config: ConfigOption = None) -> None:
+    """Show every tool adapter, the seed types it handles, and its health."""
+    ctx = _context(config)
+    try:
+        orchestrator = Orchestrator(ctx)
+        reports = {h.adapter: h for h in asyncio.run(orchestrator.health())}
+        for name, adapter in orchestrator.adapters.items():
+            h = reports[name]
+            seeds = ",".join(sorted(t.value for t in adapter.seed_types))
+            typer.echo(
+                f"{name:<10} {h.state.value:<11} {h.tool_version or '-':<10} [{seeds}] "
+                f"{h.detail or adapter.description}"
+            )
+    finally:
+        ctx.close()
+
+
+@app.command()
+def scans(config: ConfigOption = None, limit: Annotated[int, typer.Option()] = 20) -> None:
+    """List recent scans."""
+    ctx = _context(config)
+    try:
+        with ctx.db.session() as session:
+            for s in repo.recent_scans(session, limit):
+                typer.echo(
+                    f"{s.id}  {s.created_at:%Y-%m-%d %H:%M}  {s.status:<18} "
+                    f"{s.seed_type}:{s.seed_value}"
+                )
+    finally:
+        ctx.close()
+
+
+@app.command()
+def report(
+    scan_id: Annotated[str, typer.Argument(help="Scan id (or a unique prefix)")],
+    config: ConfigOption = None,
+    out: Annotated[Path | None, typer.Option(help="Report directory")] = None,
+    formats: Annotated[str, typer.Option("--format", "-f")] = DEFAULT_FORMATS,
+) -> None:
+    """Re-export the reports of an earlier scan."""
+    report_formats = _parse_formats(formats)
+    ctx = _context(config)
+    try:
+        _export(ctx, scan_id, out, report_formats)
+    finally:
+        ctx.close()
+
+
+@app.command()
+def schema() -> None:
+    """Print the JSON Schema of the JSON report."""
+    typer.echo(json.dumps(json_schema(), indent=2, sort_keys=True))
