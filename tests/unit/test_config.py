@@ -33,6 +33,15 @@ def test_yaml_file_and_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert load_settings().retention_days == 3
 
 
+def test_partial_adapter_config_keeps_the_other_defaults(tmp_path: Path) -> None:
+    cfg = tmp_path / "c.yaml"
+    cfg.write_text("adapters:\n  sherlock:\n    timeout_seconds: 50\n")
+    s = load_settings(cfg)
+    assert s.adapter("sherlock").timeout_seconds == 50
+    assert s.adapter("sherlock").options["site_timeout"] == 20  # default option kept
+    assert s.adapter("maigret").options["top_sites"] == 500
+
+
 def test_explicit_missing_config_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         load_settings(tmp_path / "nope.yaml")

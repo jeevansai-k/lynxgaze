@@ -164,6 +164,28 @@ class Settings(BaseSettings):
     rate_limit: RateLimitSettings = Field(default_factory=RateLimitSettings)
     adapters: dict[str, AdapterSettings] = Field(default_factory=_default_adapters)
 
+    @field_validator("adapters", mode="before")
+    @classmethod
+    def _merge_adapter_defaults(cls, value: Any) -> Any:
+        """Merge configured adapters over the built-in defaults instead of replacing them.
+
+        Without this, a config that mentions only some tools would drop the
+        defaults of the others (for example ``whatsmyname: enabled: false``).
+        """
+        merged: dict[str, dict[str, Any]] = {
+            name: s.model_dump() for name, s in _default_adapters().items()
+        }
+        for name, override in (value or {}).items():
+            if isinstance(override, AdapterSettings):
+                override = override.model_dump(exclude_unset=True)
+            if not isinstance(override, dict):
+                merged[name] = override
+                continue
+            base = merged.get(name, {})
+            options = {**base.get("options", {}), **(override.get("options") or {})}
+            merged[name] = {**base, **override, "options": options}
+        return merged
+
     @classmethod
     def settings_customise_sources(
         cls,
