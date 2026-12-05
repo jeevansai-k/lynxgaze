@@ -37,3 +37,24 @@ def app_ctx(settings: Settings) -> Iterator[AppContext]:
     ctx = AppContext.create(settings)
     yield ctx
     ctx.close()
+
+
+@pytest.fixture
+def tools_bin(tmp_path: Path) -> Path:
+    path = tmp_path / "toolbin"
+    path.mkdir()
+    return path
+
+
+@pytest.fixture
+def offline_settings(tmp_path: Path, tools_bin: Path) -> Settings:
+    """Settings whose tools are the fake binaries in `tools_bin`."""
+    return load_settings(
+        data_dir=tmp_path / "data",
+        operator="tester",
+        sandbox={"tools_bin_dirs": [str(tools_bin)], "kill_grace_seconds": 0.5},
+        adapters={
+            "sherlock": {"timeout_seconds": 20, "binary": str(tools_bin / "sherlock")},
+            "maigret": {"timeout_seconds": 20, "binary": str(tools_bin / "maigret")},
+        },
+    )
