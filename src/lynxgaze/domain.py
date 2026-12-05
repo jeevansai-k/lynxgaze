@@ -78,6 +78,8 @@ class Polarity(StrEnum):
 class FindingKind(StrEnum):
     ACCOUNT_PRESENCE = "account_presence"
     SIMILAR_ACCOUNT = "similar_account"
+    #: Facts derived offline from the phone numbering plan (region, line type).
+    PHONE_NUMBER_INFO = "phone_number_info"
 
 
 class Finding(BaseModel):

@@ -136,6 +136,7 @@ def _default_adapters() -> dict[str, AdapterSettings]:
             timeout_seconds=600,
             options={"top_sites": 500, "site_timeout": 20, "max_connections": 50, "retries": 1},
         ),
+        "phoneinfo": AdapterSettings(timeout_seconds=30, retries=0),
     }
 
 

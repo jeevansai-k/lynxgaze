@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy import text
 from typer.testing import CliRunner
 
+from lynxgaze.adapters.base import SubprocessAdapter
 from lynxgaze.adapters.registry import BUILTIN_ADAPTERS
 from lynxgaze.cli import app
 from lynxgaze.config import load_settings
@@ -88,6 +89,8 @@ def test_doctor_warns_on_unpinned_tool_version(tmp_path: Path, tools_bin: Path) 
 
 def test_pinned_versions_match_tool_locks() -> None:
     for cls in BUILTIN_ADAPTERS:
+        if not issubclass(cls, SubprocessAdapter):
+            continue  # libraries and datasets are pinned elsewhere (uv.lock, data.lock)
         spec = (ROOT / "tools" / f"{cls.name}.in").read_text().strip()
         version = spec.split("==")[1]
         assert cls.pinned_version == version, cls.name
