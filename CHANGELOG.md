@@ -19,6 +19,10 @@ versions may change the database schema (migrations run automatically).
   coordinates or per-engine results; TinEye matches on sensitive platforms are
   withheld.
 
+### Changed
+- `lynx tools` aligns its columns and lists only the seed types each tool runs
+  on with the current options.
+
 ### Database
 - Migration `0003`: `api_usage` table.
 

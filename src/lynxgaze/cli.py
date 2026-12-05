@@ -433,14 +433,23 @@ def tools(
             typer.echo(f"circuit breaker reset: {reset_breaker}")
         reports = {h.adapter: h for h in asyncio.run(orchestrator.health())}
         breakers = {b.adapter: b for b in orchestrator.breaker.all(utcnow())}
+        rows = []
         for name, adapter in orchestrator.adapters.items():
             h = reports[name]
-            seeds = ",".join(sorted(t.value for t in adapter.seed_types))
+            # Seed types the tool runs on with the current options (not every
+            # type it could support, e.g. Shodan domains need domain_lookup).
+            seeds = ",".join(sorted(t.value for t in adapter.seed_types if adapter.can_handle(t)))
             b = breakers.get(name)
             circuit = b.state.value if b else BreakerState.CLOSED.value
+            version = h.tool_version or "-"
+            rows.append(
+                (name, h.state.value, version, circuit, seeds, h.detail or adapter.description)
+            )
+        widths = [max(len(row[i]) for row in rows) for i in range(4)] if rows else [0] * 4
+        for name, state, version, circuit, seeds, detail in rows:
             typer.echo(
-                f"{name:<10} {h.state.value:<11} {h.tool_version or '-':<10} "
-                f"circuit={circuit:<9} [{seeds}] {h.detail or adapter.description}"
+                f"{name:<{widths[0]}}  {state:<{widths[1]}}  {version:<{widths[2]}}  "
+                f"circuit={circuit:<{widths[3]}}  [{seeds}] {detail}"
             )
     finally:
         ctx.close()

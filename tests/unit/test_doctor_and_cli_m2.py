@@ -178,6 +178,26 @@ def test_tools_command_resets_breaker(tmp_path: Path, tools_bin: Path) -> None:
     assert bad.exit_code != 0
 
 
+def test_tools_shows_unconfigured_api_tools_and_the_seed_types_they_run_on(
+    tmp_path: Path, tools_bin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("LYNX_SECRET_SHODAN_API_KEY", raising=False)
+
+    def rows(cfg: Path) -> dict[str, str]:
+        result = runner.invoke(app, ["tools", "-c", str(cfg)])
+        assert result.exit_code == 0, result.output
+        return {line.split()[0]: line for line in result.stdout.splitlines()}
+
+    default = rows(_config(tmp_path, tools_bin))
+    assert "not_configured" in default["shodan"] and "[ip]" in default["shodan"]
+    opted_in = rows(
+        _config(tmp_path, tools_bin, "  shodan:\n    options:\n      domain_lookup: true\n")
+    )
+    assert "[domain,ip]" in opted_in["shodan"]
+    # Columns line up whatever the longest name or state is.
+    assert len({line.index("circuit=") for line in default.values()}) == 1
+
+
 def test_default_export_skips_pdf_when_unavailable(
     tmp_path: Path, tools_bin: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
