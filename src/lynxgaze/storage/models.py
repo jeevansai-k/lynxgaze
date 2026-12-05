@@ -231,6 +231,16 @@ class AuditEvent(Base):
     hash: Mapped[str] = mapped_column(String(64), unique=True)
 
 
+class ApiUsage(Base):
+    """Requests sent to a paid or quota-limited API, per adapter and UTC day."""
+
+    __tablename__ = "api_usage"
+
+    adapter: Mapped[str] = mapped_column(String(64), primary_key=True)
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)  # YYYY-MM-DD (UTC)
+    requests: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class AdapterState(Base):
     """Circuit-breaker state per adapter, shared by every scan."""
 

@@ -25,6 +25,7 @@ from lynxgaze.domain import (
     Seed,
     SeedType,
 )
+from lynxgaze.engine.budget import RequestBudget
 from lynxgaze.engine.ratelimit import HostRateLimiter
 from lynxgaze.guardrails.sensitive import SensitivePolicy
 from lynxgaze.log import redact_text
@@ -46,6 +47,8 @@ class RunContext:
     policy: SensitivePolicy = field(default_factory=SensitivePolicy)
     #: Shared per-host limiter for adapters that send HTTP requests themselves.
     rate_limiter: HostRateLimiter | None = None
+    #: Daily request budgets for paid or quota-limited APIs.
+    budget: RequestBudget | None = None
     stored: list[RawArtifact] = field(default_factory=list)
     #: Output lines dropped because they named a withheld (sensitive) platform.
     withheld_lines: int = 0
