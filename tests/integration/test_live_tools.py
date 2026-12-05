@@ -63,3 +63,47 @@ def test_real_tool_is_installed_and_finds_a_known_account(live_ctx: AppContext, 
     (result,) = outcome.tools
     assert result.status is RunStatus.OK, result.error
     assert result.findings >= 1
+
+
+def test_real_holehe_runs_on_a_reserved_address(live_ctx: AppContext) -> None:
+    """Holehe against test@example.com (IANA-reserved; nobody owns it)."""
+    orch = Orchestrator(live_ctx)
+    health = {h.adapter: h for h in asyncio.run(orch.health())}
+    if health["holehe"].state is HealthState.UNAVAILABLE:
+        pytest.skip("holehe not installed")
+    outcome = asyncio.run(
+        orch.scan(
+            ScanRequest(
+                normalize("test@example.com", SeedType.EMAIL),
+                "live integration test on a reserved address",
+                LegalBasis.RESEARCH_JOURNALISM,
+                use_cache=False,
+            )
+        )
+    )
+    (result,) = outcome.tools
+    assert result.status in {RunStatus.OK, RunStatus.PARTIAL}, result.error
+    assert result.findings > 50
+
+
+def test_real_whatsmyname_check(live_ctx: AppContext) -> None:
+    live_ctx.settings.adapters["whatsmyname"].enabled = True
+    live_ctx.settings.adapters["whatsmyname"].options["sites"] = ["Bandcamp", "BandLab"]
+    orch = Orchestrator(live_ctx)
+    health = {h.adapter: h for h in asyncio.run(orch.health())}
+    if health["whatsmyname"].state is HealthState.UNAVAILABLE:
+        pytest.skip("WhatsMyName dataset not installed")
+    outcome = asyncio.run(
+        orch.scan(
+            ScanRequest(
+                normalize(SEED, SeedType.USERNAME),
+                "live integration test of a public organization handle",
+                LegalBasis.RESEARCH_JOURNALISM,
+                tools=("whatsmyname",),
+                use_cache=False,
+            )
+        )
+    )
+    (result,) = outcome.tools
+    assert result.status is RunStatus.OK, result.error
+    assert result.findings == 2
