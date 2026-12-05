@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+from collections import Counter
+
+import pytest
+
+from lynxgaze.adapters.sherlock import CLAIMED_CONFIDENCE, SherlockAdapter, parse_csv
+from lynxgaze.config import AdapterSettings, SandboxSettings
+from lynxgaze.domain import Polarity
+from lynxgaze.sandbox import Sandbox
+
+from ..fakes import SHERLOCK_CSV
+
+
+def test_parses_recorded_output() -> None:
+    findings, stats = parse_csv(SHERLOCK_CSV.read_text(), "a" * 64)
+    by_polarity = Counter(f.polarity for f in findings)
+    # Recorded run: 160 Claimed, 265 Available (75 of them with a blocking HTTP
+    # status such as 403), 37 Unknown/Illegal/WAF.
+    assert by_polarity[Polarity.POSITIVE] == 160
+    assert by_polarity[Polarity.NEGATIVE] == 265 - 75
+    assert by_polarity[Polarity.INCONCLUSIVE] == 37 + 75
+    assert stats["rows"] == 462
+    assert stats["status_claimed"] == 160
+    assert stats["blocked_suspected"] == 75
+    found = next(f for f in findings if f.attributes["site"] == "DailyMotion")
+    assert found.polarity is Polarity.POSITIVE
+    assert found.entity_key == "dailymotion.com/mozilla"
+    assert found.confidence == CLAIMED_CONFIDENCE
+    assert found.artifact_sha256 == "a" * 64
+    assert (found.artifact_locator or "").startswith("csv:line=")
+
+
+def test_blocked_requests_are_not_evidence_of_absence() -> None:
+    findings, _ = parse_csv(SHERLOCK_CSV.read_text())
+    # GitHub answered 403 and Sherlock printed "Available"; the account exists.
+    github = next(f for f in findings if f.attributes["site"] == "GitHub")
+    assert github.polarity is Polarity.INCONCLUSIVE
+    assert github.attributes["blocked_suspected"] is True
+
+
+def test_negative_findings_carry_no_confidence() -> None:
+    findings, _ = parse_csv(SHERLOCK_CSV.read_text())
+    assert all(f.confidence == 0 for f in findings if f.polarity is not Polarity.POSITIVE)
+
+
+def test_format_drift_is_detected() -> None:
+    with pytest.raises(ValueError, match="missing columns"):
+        parse_csv("site,found\nGitHub,yes\n")
+
+
+def test_argv_is_safe_and_reproducible() -> None:
+    adapter = SherlockAdapter(
+        AdapterSettings(options={"site_timeout": 7, "sites": ["GitHub"]}),
+        Sandbox(SandboxSettings()),
+    )
+    argv = adapter.build_argv("/bin/sherlock", "mozilla", "/tmp/out")
+    assert argv[-2:] == ["--", "mozilla"]
+    assert "--local" in argv
+    assert argv[argv.index("--timeout") + 1] == "7"
+    assert argv[argv.index("--site") + 1] == "GitHub"
+    assert "--ignore-exclusions" not in argv
+    with pytest.raises(ValueError):
+        adapter.build_argv("/bin/sherlock", "--help", "/tmp/out")

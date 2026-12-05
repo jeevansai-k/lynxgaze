@@ -1,0 +1,463 @@
+username,name,url_main,url_user,exists,http_status,response_time_s
+mozilla,1337x,https://www.1337x.to/,https://www.1337x.to/user/mozilla/,WAF,403,0.4550872209999852
+mozilla,2Dimensions,https://2Dimensions.com/,https://2Dimensions.com/a/mozilla,Available,404,1.136911433000023
+mozilla,7Cups,https://www.7cups.com/,https://www.7cups.com/@mozilla,Claimed,202,0.4594297529999949
+mozilla,9GAG,https://www.9gag.com/,https://www.9gag.com/u/mozilla,Available,403,0.836226791999934
+mozilla,About.me,https://about.me/,https://about.me/mozilla,Available,404,0.48001484799999616
+mozilla,Academia.edu,https://www.academia.edu/,https://independent.academia.edu/mozilla,Available,403,0.42837228199994115
+mozilla,Airbit,https://airbit.com/,https://airbit.com/mozilla,Available,404,0.7486711299999342
+mozilla,Airliners,https://www.airliners.net/,https://www.airliners.net/user/mozilla/profile/photos,Claimed,202,0.4448550449999402
+mozilla,AllMyLinks,https://allmylinks.com/,https://allmylinks.com/mozilla,Available,404,0.5641088969999828
+mozilla,AniWorld,https://aniworld.to/,https://aniworld.to/user/profil/mozilla,Claimed,404,1.7028526090000469
+mozilla,Anilist,https://anilist.co/,https://anilist.co/user/mozilla/,Available,404,0.3789748450000161
+mozilla,Apple Developer,https://developer.apple.com,https://developer.apple.com/forums/profile/mozilla,Claimed,200,0.5991901190000135
+mozilla,Apple Discussions,https://discussions.apple.com,https://discussions.apple.com/profile/mozilla,Claimed,200,0.9920510970000578
+mozilla,Aparat,https://www.aparat.com/,https://www.aparat.com/mozilla/,Unknown,?,
+mozilla,Archive of Our Own,https://archiveofourown.org/,https://archiveofourown.org/users/mozilla,Available,429,0.48763450900003136
+mozilla,Archive.org,https://archive.org,https://archive.org/details/@mozilla,Claimed,200,0.5748723250000012
+mozilla,Arduino Forum,https://forum.arduino.cc/,https://forum.arduino.cc/u/mozilla/summary,Available,404,0.767055431000017
+mozilla,ArtStation,https://www.artstation.com/,https://www.artstation.com/mozilla,Available,403,0.41328269699999964
+mozilla,Asciinema,https://asciinema.org,https://asciinema.org/~mozilla,Available,404,0.8157252120000749
+mozilla,Ask Fedora,https://ask.fedoraproject.org/,https://ask.fedoraproject.org/u/mozilla,Available,404,1.323063303999902
+mozilla,Atcoder,https://atcoder.jp/,https://atcoder.jp/users/mozilla,Claimed,200,0.9290363410000282
+mozilla,Vjudge,https://VJudge.net/,https://VJudge.net/user/mozilla,Available,403,0.5895083200000499
+mozilla,Audiojungle,https://audiojungle.net/,https://audiojungle.net/user/mozilla,Claimed,200,0.6640531599999804
+mozilla,Autofrage,https://www.autofrage.net/,https://www.autofrage.net/nutzer/mozilla,Available,403,0.6420334329999378
+mozilla,Avizo,https://www.avizo.cz/,https://www.avizo.cz/mozilla/,WAF,403,0.7970888350000678
+mozilla,AWS Skills Profile,https://skillsprofile.skillbuilder.aws,https://skillsprofile.skillbuilder.aws/user/mozilla/,Available,200,1.8902301050000005
+mozilla,BOOTH,https://booth.pm/,https://mozilla.booth.pm/,WAF,403,0.9018235649999724
+mozilla,Bandcamp,https://www.bandcamp.com/,https://www.bandcamp.com/mozilla,Claimed,200,1.4818423680000024
+mozilla,Bazar.cz,https://www.bazar.cz/,https://www.bazar.cz/mozilla/,Available,302,2.1398405539999885
+mozilla,Behance,https://www.behance.net/,https://www.behance.net/mozilla,Available,403,0.9724500340000759
+mozilla,Bezuzyteczna,https://bezuzyteczna.pl,https://bezuzyteczna.pl/uzytkownicy/mozilla,Available,404,1.0720967849999852
+mozilla,BiggerPockets,https://www.biggerpockets.com/,https://www.biggerpockets.com/users/mozilla,Available,403,0.9968107019999479
+mozilla,BioHacking,https://forum.dangerousthings.com/,https://forum.dangerousthings.com/u/mozilla,Available,404,0.9449669520000725
+mozilla,BitBucket,https://bitbucket.org/,https://bitbucket.org/mozilla/,Available,404,1.1676517910000257
+mozilla,Bitwarden Forum,https://bitwarden.com/,https://community.bitwarden.com/u/mozilla/summary,Available,404,1.404578276000052
+mozilla,Blipfoto,https://www.blipfoto.com/,https://www.blipfoto.com/mozilla,Available,404,1.569255658999964
+mozilla,Blitz Tactics,https://blitztactics.com/,https://blitztactics.com/mozilla,Available,404,1.1818293950000225
+mozilla,Blogger,https://www.blogger.com/,https://mozilla.blogspot.com,Available,404,1.2700987939999777
+mozilla,Bluesky,https://bsky.app/,https://bsky.app/profile/mozilla.bsky.social,Claimed,200,1.2592650799999774
+mozilla,Bookcrossing,https://www.bookcrossing.com/,https://www.bookcrossing.com/mybookshelf/mozilla/,Available,403,1.165407873999925
+mozilla,BoardGameGeek,https://boardgamegeek.com/,https://boardgamegeek.com/user/mozilla,Claimed,200,1.3321977719999722
+mozilla,BraveCommunity,https://community.brave.com/,https://community.brave.com/u/mozilla/,Available,404,2.011501350000003
+mozilla,BreachSta.rs Forum,https://breachsta.rs/,https://breachsta.rs/profile/mozilla,Unknown,?,
+mozilla,BugCrowd,https://bugcrowd.com/,https://bugcrowd.com/mozilla,Available,404,1.4114913089999845
+mozilla,BuyMeACoffee,https://www.buymeacoffee.com/,https://buymeacoff.ee/mozilla,Claimed,200,1.9550715640000362
+mozilla,BuzzFeed,https://buzzfeed.com/,https://buzzfeed.com/mozilla,Available,406,1.749325739000028
+mozilla,Cfx.re Forum,https://forum.cfx.re,https://forum.cfx.re/u/mozilla/summary,Available,404,1.8062977390000015
+mozilla,CGTrader,https://www.cgtrader.com,https://www.cgtrader.com/mozilla,Available,403,1.4513467560000208
+mozilla,CNET,https://www.cnet.com/,https://www.cnet.com/profiles/mozilla/,Available,404,1.912921051000012
+mozilla,CSSBattle,https://cssbattle.dev,https://cssbattle.dev/player/mozilla,Available,403,1.6269667479999725
+mozilla,CTAN,https://ctan.org/,https://ctan.org/author/mozilla,Available,404,2.034354700999984
+mozilla,Caddy Community,https://caddy.community/,https://caddy.community/u/mozilla/summary,Available,404,1.8985722450000821
+mozilla,Car Talk Community,https://community.cartalk.com/,https://community.cartalk.com/u/mozilla/summary,Available,404,1.9660609349999731
+mozilla,Carbonmade,https://carbonmade.com/,https://mozilla.carbonmade.com,Available,404,1.8320053999999573
+mozilla,Carrd,https://carrd.co/,https://mozilla.carrd.co/,Available,404,1.7312932190000083
+mozilla,Career.habr,https://career.habr.com/,https://career.habr.com/mozilla,Available,404,1.961364365999998
+mozilla,CashApp,https://cash.app,https://cash.app/$mozilla,Claimed,200,1.8745717289999675
+mozilla,Championat,https://www.championat.com/,https://www.championat.com/user/mozilla,Claimed,200,3.7384163129999024
+mozilla,Chaos,https://chaos.social/,https://chaos.social/@mozilla,Unknown,?,
+mozilla,Chatujme.cz,https://chatujme.cz/,https://profil.chatujme.cz/mozilla,Claimed,200,2.718916350000086
+mozilla,Chess,https://www.chess.com/,https://www.chess.com/member/mozilla,WAF,403,2.01558171399995
+mozilla,Choice Community,https://choice.community/,https://choice.community/u/mozilla/summary,Available,404,2.2935178899999755
+mozilla,Clapper,https://clapperapp.com/,https://clapperapp.com/mozilla,Available,403,2.5106588929999134
+mozilla,CloudflareCommunity,https://community.cloudflare.com/,https://community.cloudflare.com/u/mozilla,Available,403,2.1003418880000027
+mozilla,Clozemaster,https://www.clozemaster.com,https://www.clozemaster.com/players/mozilla,Available,200,2.452510590999964
+mozilla,Clubhouse,https://www.clubhouse.com,https://www.clubhouse.com/@mozilla,Claimed,200,2.3401737679999997
+mozilla,Code Snippet Wiki,https://codesnippets.fandom.com,https://codesnippets.fandom.com/wiki/User:mozilla,WAF,403,2.3652794320000794
+mozilla,Codeberg,https://codeberg.org/,https://codeberg.org/mozilla,Claimed,200,2.5316649430000098
+mozilla,Codecademy,https://www.codecademy.com/,https://www.codecademy.com/profiles/mozilla,Claimed,200,2.426206111000056
+mozilla,Codechef,https://www.codechef.com/,https://www.codechef.com/users/mozilla,Available,404,2.3922376320000467
+mozilla,Codeforces,https://codeforces.com/,https://codeforces.com/profile/mozilla,Claimed,200,2.528042109000012
+mozilla,Codepen,https://codepen.io/,https://codepen.io/mozilla,Available,403,2.3677315070000304
+mozilla,Coders Rank,https://codersrank.io/,https://profile.codersrank.io/user/mozilla/,Available,200,2.6431299930000023
+mozilla,Coderwall,https://coderwall.com,https://coderwall.com/mozilla,Available,404,2.866735941999991
+mozilla,CodeSandbox,https://codesandbox.io,https://codesandbox.io/u/mozilla,WAF,403,2.1900206079999407
+mozilla,Codewars,https://www.codewars.com,https://www.codewars.com/users/mozilla,Available,404,2.533531724999989
+mozilla,Codolio,https://codolio.com/,https://codolio.com/profile/mozilla,Claimed,200,2.3195481550000068
+mozilla,Coinvote,https://coinvote.cc/,https://coinvote.cc/profile/mozilla,Available,410,2.589833188000057
+mozilla,ColourLovers,https://www.colourlovers.com/,https://www.colourlovers.com/lover/mozilla,Available,403,2.398604983000041
+mozilla,Contently,https://contently.com/,https://mozilla.contently.com/,Available,302,2.7751921280000715
+mozilla,Coroflot,https://coroflot.com/,https://www.coroflot.com/mozilla,Available,404,2.7895915299999388
+mozilla,Cplusplus,https://cplusplus.com,https://cplusplus.com/user/mozilla,Available,200,4.919410378999942
+mozilla,Cracked,https://www.cracked.com/,https://www.cracked.com/members/mozilla/,Available,301,2.7834479829999736
+mozilla,Cracked Forum,https://cracked.ax/,https://cracked.ax/mozilla,Available,517,2.906094608999979
+mozilla,Credly,https://www.credly.com/,https://www.credly.com/users/mozilla,Available,404,2.9881108329999506
+mozilla,Crevado,https://crevado.com/,https://mozilla.crevado.com,Available,404,2.679166992999967
+mozilla,Crowdin,https://crowdin.com/,https://crowdin.com/profile/mozilla,Claimed,200,2.7691926549999835
+mozilla,CryptoHack,https://cryptohack.org/,https://cryptohack.org/user/mozilla/,Available,302,3.115843208000001
+mozilla,Cryptomator Forum,https://community.cryptomator.org/,https://community.cryptomator.org/u/mozilla,Available,404,3.0168396650000204
+mozilla,Cults3D,https://cults3d.com/en,https://cults3d.com/en/users/mozilla/creations,WAF,403,2.8938525899999377
+mozilla,CyberDefenders,https://cyberdefenders.org/,https://cyberdefenders.org/p/mozilla,Available,404,3.8452672680000433
+mozilla,DEV Community,https://dev.to/,https://dev.to/mozilla,Available,404,2.811769191999929
+mozilla,DMOJ,https://dmoj.ca/,https://dmoj.ca/user/mozilla,WAF,403,2.965722243000073
+mozilla,DailyMotion,https://www.dailymotion.com/,https://www.dailymotion.com/mozilla,Claimed,200,3.1704385780000166
+mozilla,dcinside,https://www.dcinside.com/,https://gallog.dcinside.com/mozilla,Claimed,200,4.789708146000066
+mozilla,Dealabs,https://www.dealabs.com/,https://www.dealabs.com/profile/mozilla,Available,410,3.224162232000026
+mozilla,DeviantArt,https://www.deviantart.com/,https://www.deviantart.com/mozilla,Available,200,3.404383846000087
+mozilla,DigitalSpy,https://forums.digitalspy.com/,https://forums.digitalspy.com/profile/mozilla,WAF,403,3.274392311999918
+mozilla,Discogs,https://www.discogs.com/,https://www.discogs.com/user/mozilla,Available,403,3.132628365999949
+mozilla,Discord,https://discord.com/,https://discord.com,Claimed,200,3.2168668400000797
+mozilla,Discord.bio,https://discord.bio/,https://discords.com/api-v2/bio/details/mozilla,Claimed,404,3.389869697999984
+mozilla,Discuss.Elastic.co,https://discuss.elastic.co/,https://discuss.elastic.co/u/mozilla,Available,404,3.3072319230000176
+mozilla,Diskusjon.no,https://www.diskusjon.no,https://www.diskusjon.no,WAF,403,3.1768584690000807
+mozilla,Disqus,https://disqus.com/,https://disqus.com/mozilla,Claimed,200,3.4276025629999367
+mozilla,Docker Hub,https://hub.docker.com/,https://hub.docker.com/u/mozilla/,Claimed,200,3.2211529460000747
+mozilla,Dribbble,https://dribbble.com/,https://dribbble.com/mozilla,Claimed,200,3.7600544160000027
+mozilla,Duolingo,https://duolingo.com/,https://www.duolingo.com/profile/mozilla,Claimed,200,3.5352569389999644
+mozilla,Eintracht Frankfurt Forum,https://community.eintracht.de/,https://community.eintracht.de/fans/mozilla,Claimed,200,4.330031522000013
+mozilla,Empretienda AR,https://empretienda.com,https://mozilla.empretienda.com.ar,Unknown,?,
+mozilla,Envato Forum,https://forums.envato.com/,https://forums.envato.com/u/mozilla,Available,403,3.9709811330000093
+mozilla,Exposure,https://exposure.co/,https://mozilla.exposure.co/,Available,403,3.3871916010000405
+mozilla,exophase,https://www.exophase.com/,https://www.exophase.com/user/mozilla/,Available,403,3.6221820340000477
+mozilla,EyeEm,https://www.eyeem.com/,https://www.eyeem.com/u/mozilla,Available,403,3.896887813000035
+mozilla,F3.cool,https://f3.cool/,https://f3.cool/mozilla/,Claimed,200,3.660986882999964
+mozilla,Fameswap,https://fameswap.com/,https://fameswap.com/user/mozilla,Claimed,200,4.092976394999937
+mozilla,Fandom,https://www.fandom.com/,https://www.fandom.com/u/mozilla,Available,403,3.7306131530000357
+mozilla,Fanpop,https://www.fanpop.com/,https://www.fanpop.com/fans/mozilla,Available,302,3.668891234000057
+mozilla,Finanzfrage,https://www.finanzfrage.net/,https://www.finanzfrage.net/nutzer/mozilla,Available,403,3.6430944840000166
+mozilla,Flickr,https://www.flickr.com/,https://www.flickr.com/people/mozilla,Claimed,200,3.9854609340000025
+mozilla,Flightradar24,https://www.flightradar24.com/,https://my.flightradar24.com/mozilla,Available,404,4.17521801700002
+mozilla,Flipboard,https://flipboard.com/,https://flipboard.com/@mozilla,Claimed,200,3.94021666499998
+mozilla,Football,https://www.rusfootball.info/,https://www.rusfootball.info/user/mozilla/,Available,404,4.882780109000009
+mozilla,FortniteTracker,https://fortnitetracker.com/challenges,https://fortnitetracker.com/profile/all/mozilla,Available,403,3.8187902749999694
+mozilla,Fosstodon,https://fosstodon.org/,https://fosstodon.org/@mozilla,Available,404,3.9212070309999945
+mozilla,Framapiaf,https://framapiaf.org,https://framapiaf.org/@mozilla,Available,404,4.359076790000017
+mozilla,Freelancer,https://www.freelancer.com/,https://www.freelancer.com/u/mozilla,Claimed,200,4.082300557000053
+mozilla,Freesound,https://freesound.org/,https://freesound.org/people/mozilla/,Claimed,200,4.224776861000009
+mozilla,GNOME VCS,https://gitlab.gnome.org/,https://gitlab.gnome.org/mozilla,Available,406,4.328260959999966
+mozilla,GaiaOnline,https://www.gaiaonline.com/,https://www.gaiaonline.com/profiles/mozilla,Claimed,202,4.221779189000017
+mozilla,Gamespot,https://www.gamespot.com/,https://www.gamespot.com/profile/mozilla/,Available,403,4.322753403999968
+mozilla,GameFAQs,https://gamefaqs.gamespot.com,https://gamefaqs.gamespot.com/community/mozilla,Available,403,4.16146405500001
+mozilla,GeeksforGeeks,https://www.geeksforgeeks.org/,https://auth.geeksforgeeks.org/user/mozilla,Claimed,200,5.091896596999959
+mozilla,Genius (Artists),https://genius.com/,https://genius.com/artists/mozilla,Available,403,4.3674897380000175
+mozilla,Genius (Users),https://genius.com/,https://genius.com/mozilla,Available,403,4.407920141999966
+mozilla,Gesundheitsfrage,https://www.gesundheitsfrage.net/,https://www.gesundheitsfrage.net/nutzer/mozilla,Available,403,4.18551361699997
+mozilla,GetMyUni,https://getmyuni.com/,https://www.getmyuni.com/user/mozilla,Available,404,4.892176957999936
+mozilla,Giant Bomb,https://www.giantbomb.com/,https://www.giantbomb.com/profile/mozilla/,Available,403,4.832403525000018
+mozilla,Giphy,https://giphy.com/,https://giphy.com/mozilla,Claimed,200,4.587022358000013
+mozilla,GitBook,https://gitbook.com/,https://mozilla.gitbook.io/,Available,404,4.381206682999959
+mozilla,GitHub,https://www.github.com/,https://www.github.com/mozilla,Available,403,4.910418562000018
+mozilla,Warframe Market,https://warframe.market/,https://warframe.market/profile/mozilla,Claimed,200,4.442033070999969
+mozilla,GitLab,https://gitlab.com/,https://gitlab.com/mozilla,Available,200,4.684918610000068
+mozilla,Gitea,https://gitea.com/,https://gitea.com/mozilla,Available,404,4.615914370000041
+mozilla,Gitee,https://gitee.com/,https://gitee.com/mozilla,Claimed,200,8.460352273000012
+mozilla,GoodReads,https://www.goodreads.com/,https://www.goodreads.com/mozilla,Unknown,?,
+mozilla,Google Play,https://play.google.com,https://play.google.com/store/apps/developer?id=mozilla,Available,404,4.813542740999992
+mozilla,Gradle,https://gradle.org/,https://plugins.gradle.org/u/mozilla,Available,404,4.748888932999989
+mozilla,Grailed,https://www.grailed.com/,https://www.grailed.com/mozilla,Claimed,200,4.663905847000024
+mozilla,Gravatar,http://en.gravatar.com/,http://en.gravatar.com/mozilla,Available,404,5.286816413999986
+mozilla,Gumroad,https://www.gumroad.com/,https://www.gumroad.com/mozilla,Available,404,5.042720731999907
+mozilla,Gutefrage,https://www.gutefrage.net/,https://www.gutefrage.net/nutzer/mozilla,Available,403,4.875924343999941
+mozilla,HackTheBox,https://forum.hackthebox.com/,https://forum.hackthebox.com/u/mozilla,Available,404,5.071163391000027
+mozilla,Hackaday,https://hackaday.io/,https://hackaday.io/mozilla,Available,404,5.252805213999977
+mozilla,HackenProof (Hackers),https://hackenproof.com/,https://hackenproof.com/hackers/mozilla,Available,200,6.417770467999958
+mozilla,HackerEarth,https://hackerearth.com/,https://hackerearth.com/@mozilla,Claimed,200,7.619716122999989
+mozilla,HackerNews,https://news.ycombinator.com/,https://news.ycombinator.com/user?id=mozilla,Claimed,200,5.212719117000006
+mozilla,HackerOne,https://hackerone.com/,https://hackerone.com/mozilla,Claimed,200,5.572888402999979
+mozilla,HackerRank,https://hackerrank.com/,https://hackerrank.com/mozilla,Claimed,200,5.997316784999953
+mozilla,HackerSploit,https://forum.hackersploit.org/,https://forum.hackersploit.org/u/mozilla,Available,404,5.081869698999981
+mozilla,HackMD,https://hackmd.io/,https://hackmd.io/@mozilla,Claimed,200,5.705327005999948
+mozilla,Harvard Scholar,https://scholar.harvard.edu/,https://scholar.harvard.edu/mozilla,Available,403,5.417827171999988
+mozilla,Hashnode,https://hashnode.com,https://hashnode.com/@mozilla,Claimed,200,5.258872964000034
+mozilla,Hive Blog,https://hive.blog/,https://hive.blog/@mozilla,WAF,403,5.352163598999937
+mozilla,Holopin,https://holopin.io,https://holopin.io/@mozilla,Claimed,200,5.392653271999961
+mozilla,Houzz,https://houzz.com/,https://houzz.com/user/mozilla,Claimed,200,5.659272686000008
+mozilla,HubPages,https://hubpages.com/,https://hubpages.com/@mozilla,Unknown,?,
+mozilla,Hubski,https://hubski.com/,https://hubski.com/user/mozilla,Claimed,200,5.543474162000052
+mozilla,HudsonRock,https://hudsonrock.com,https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-username?username=mozilla,Claimed,200,6.122947734000036
+mozilla,Hugging Face,https://huggingface.co/,https://huggingface.co/mozilla,Claimed,200,5.53861568800005
+mozilla,IFTTT,https://www.ifttt.com/,https://www.ifttt.com/p/mozilla,Claimed,200,5.95240284700003
+mozilla,Ifunny,https://ifunny.co/,https://ifunny.co/user/mozilla,Available,404,5.882308617999911
+mozilla,IRC-Galleria,https://irc-galleria.net/,https://irc-galleria.net/user/mozilla,Available,404,5.7327971019999495
+mozilla,Icons8 Community,https://community.icons8.com/,https://community.icons8.com/u/mozilla/summary,Available,404,5.795644720000041
+mozilla,ImgUp.cz,https://imgup.cz/,https://imgup.cz/mozilla,Available,455,5.849360089000015
+mozilla,Imgur,https://imgur.com/,https://imgur.com/user/mozilla,Claimed,200,5.879164070999991
+mozilla,imood,https://www.imood.com/,https://www.imood.com/users/mozilla,Available,404,5.856085522999933
+mozilla,Instagram,https://instagram.com/,https://instagram.com/mozilla,Available,403,5.598053045000029
+mozilla,Instapaper,https://www.instapaper.com/,https://www.instapaper.com/p/mozilla,Claimed,200,6.035795335999978
+mozilla,Instructables,https://www.instructables.com/,https://www.instructables.com/member/mozilla,Available,405,6.06056013400007
+mozilla,Intigriti,https://app.intigriti.com,https://app.intigriti.com/profile/mozilla,Available,404,6.202827248999938
+mozilla,Ionic Forum,https://forum.ionicframework.com/,https://forum.ionicframework.com/u/mozilla,Available,404,6.014734934000103
+mozilla,Issuu,https://issuu.com/,https://issuu.com/mozilla,Available,404,5.973481389999961
+mozilla,Itch.io,https://itch.io/,https://mozilla.itch.io/,Claimed,200,6.483646920000069
+mozilla,Itemfix,https://www.itemfix.com/,https://www.itemfix.com/c/mozilla,Available,200,6.375161394999964
+mozilla,Jellyfin Weblate,https://translate.jellyfin.org/,https://translate.jellyfin.org/user/mozilla/,Available,404,6.489973974999998
+mozilla,Jimdo,https://jimdosite.com/,https://mozilla.jimdosite.com,Available,403,6.31152465699995
+mozilla,Joplin Forum,https://discourse.joplinapp.org/,https://discourse.joplinapp.org/u/mozilla,Available,404,6.664272234000009
+mozilla,Jupyter Community Forum,https://discourse.jupyter.org,https://discourse.jupyter.org/u/mozilla/summary,Available,404,6.444126293000068
+mozilla,Kaggle,https://www.kaggle.com/,https://www.kaggle.com/mozilla,Available,404,6.274291508999909
+mozilla,kaskus,https://www.kaskus.co.id,https://www.kaskus.co.id/@mozilla,Claimed,200,7.122312066999939
+mozilla,Keybase,https://keybase.io/,https://keybase.io/mozilla,Claimed,200,6.426799695999989
+mozilla,Kick,https://kick.com/,https://kick.com/mozilla,Claimed,200,6.4414871280000625
+mozilla,Kik,http://kik.me/,https://kik.me/mozilla,Available,404,6.4652341009999645
+mozilla,Kongregate,https://www.kongregate.com/,https://www.kongregate.com/accounts/mozilla,Available,404,6.660511143000008
+mozilla,Kvinneguiden,https://forum.kvinneguiden.no,https://forum.kvinneguiden.no,WAF,403,6.51536239099994
+mozilla,LOR,https://linux.org.ru/,https://www.linux.org.ru/people/mozilla/profile,Available,404,6.654695607999997
+mozilla,Laracast,https://laracasts.com/,https://laracasts.com/@mozilla,Available,404,6.698771256999976
+mozilla,Launchpad,https://launchpad.net/,https://launchpad.net/~mozilla,Claimed,200,7.119147474999977
+mozilla,LeetCode,https://leetcode.com/,https://leetcode.com/mozilla,Available,403,6.479362923000053
+mozilla,LemmyWorld,https://lemmy.world,https://lemmy.world/u/mozilla,WAF,403,6.714666437999995
+mozilla,LessWrong,https://www.lesswrong.com/,https://www.lesswrong.com/users/mozilla,Available,404,6.8833160359999965
+mozilla,Letterboxd,https://letterboxd.com/,https://letterboxd.com/mozilla,WAF,403,6.816053158000045
+mozilla,LibraryThing,https://www.librarything.com/,https://www.librarything.com/profile/mozilla,WAF,403,6.787264933000074
+mozilla,Lichess,https://lichess.org,https://lichess.org/@/mozilla,Available,403,6.685056990000021
+mozilla,LinkedIn,https://linkedin.com,https://linkedin.com/in/mozilla,Available,999,7.952196714000024
+mozilla,Linktree,https://linktr.ee/,https://linktr.ee/mozilla,Claimed,200,6.7012784770000735
+mozilla,LinuxFR.org,https://linuxfr.org/,https://linuxfr.org/users/mozilla,Available,404,7.241381986999954
+mozilla,Listed,https://listed.to/,https://listed.to/@mozilla,Available,404,7.068919593000032
+mozilla,LiveJournal,https://www.livejournal.com/,https://mozilla.livejournal.com,Claimed,200,8.080894100000023
+mozilla,Lobsters,https://lobste.rs/,https://lobste.rs/u/mozilla,Available,404,7.2119994350000525
+mozilla,LottieFiles,https://lottiefiles.com/,https://lottiefiles.com/mozilla,Available,404,7.028976930999988
+mozilla,MMORPG Forum,https://forums.mmorpg.com/,https://forums.mmorpg.com/profile/mozilla,Available,403,7.001869213999953
+mozilla,Mamot,https://mamot.fr/,https://mamot.fr/@mozilla,Claimed,200,7.299195857999962
+mozilla,Medium,https://medium.com/,https://medium.com/@mozilla,Claimed,200,7.190806004000024
+mozilla,Memrise,https://www.memrise.com/,https://www.memrise.com/user/mozilla/,Claimed,200,7.550870424999971
+mozilla,Minecraft,https://minecraft.net/,https://api.mojang.com/users/profiles/minecraft/mozilla,Claimed,200,7.283136946000013
+mozilla,MixCloud,https://www.mixcloud.com/,https://www.mixcloud.com/mozilla/,Claimed,200,7.254073581000057
+mozilla,Monkeytype,https://monkeytype.com/,https://monkeytype.com/profile/mozilla,Claimed,200,7.0442499520000865
+mozilla,Motorradfrage,https://www.motorradfrage.net/,https://www.motorradfrage.net/nutzer/mozilla,Available,403,7.325352776000045
+mozilla,MuseScore,https://musescore.com/,https://musescore.com/mozilla,WAF,403,7.374840674999973
+mozilla,MyAnimeList,https://myanimelist.net/,https://myanimelist.net/profile/mozilla,Claimed,200,7.632211237999968
+mozilla,MyMiniFactory,https://www.myminifactory.com/,https://www.myminifactory.com/users/mozilla,Available,404,7.409687765999934
+mozilla,Mydramalist,https://mydramalist.com,https://www.mydramalist.com/profile/mozilla,Claimed,200,7.839872336999974
+mozilla,Myspace,https://myspace.com/,https://myspace.com/mozilla,Available,404,7.4762332029999925
+mozilla,NICommunityForum,https://www.native-instruments.com/forum/,https://community.native-instruments.com/profile/mozilla,Available,404,7.8439951889999975
+mozilla,namuwiki,https://namu.wiki/,https://namu.wiki/w/%EC%82%AC%EC%9A%A9%EC%9E%90:mozilla,Available,403,7.45393776200001
+mozilla,NationStates Nation,https://nationstates.net,https://nationstates.net/nation=mozilla,Claimed,200,8.060225292000041
+mozilla,NationStates Region,https://nationstates.net,https://nationstates.net/region=mozilla,Available,200,8.754744112000026
+mozilla,Naver,https://naver.com,https://blog.naver.com/mozilla,Claimed,200,8.20490281399998
+mozilla,Needrom,https://www.needrom.com/,https://www.needrom.com/author/mozilla/,Unknown,?,
+mozilla,Newgrounds,https://newgrounds.com,https://mozilla.newgrounds.com,Available,403,7.748385688999974
+mozilla,Nextcloud Forum,https://nextcloud.com/,https://help.nextcloud.com/u/mozilla/summary,Available,403,7.9418767820000085
+mozilla,Nightbot,https://nightbot.tv/,https://nightbot.tv/t/mozilla/commands,Available,404,7.848695406000047
+mozilla,Ninja Kiwi,https://ninjakiwi.com/,https://ninjakiwi.com/profile/mozilla,Available,301,7.650520929999971
+mozilla,NintendoLife,https://www.nintendolife.com/,https://www.nintendolife.com/users/mozilla,Available,400,7.845057797000095
+mozilla,NitroType,https://www.nitrotype.com/,https://www.nitrotype.com/racer/mozilla,Claimed,403,7.892848160999961
+mozilla,NotABug.org,https://notabug.org/,https://notabug.org/mozilla,Available,404,8.422691357000076
+mozilla,Nothing Community,https://nothing.community/,https://nothing.community/u/mozilla,Available,404,8.443424696999955
+mozilla,Nyaa.si,https://nyaa.si/,https://nyaa.si/user/mozilla,Available,404,8.587691230000019
+mozilla,ObservableHQ,https://observablehq.com/,https://observablehq.com/@mozilla,Claimed,429,8.099779293000097
+mozilla,Open Collective,https://opencollective.com/,https://opencollective.com/mozilla,Available,403,8.053696634000062
+mozilla,OpenGameArt,https://opengameart.org,https://opengameart.org/users/mozilla,Available,404,8.32302831200002
+mozilla,OpenStreetMap,https://www.openstreetmap.org/,https://www.openstreetmap.org/user/mozilla,Available,404,8.43083075300001
+mozilla,Odysee,https://odysee.com/,https://odysee.com/@mozilla,Claimed,200,8.446395117999941
+mozilla,Opensource,https://opensource.com/,https://opensource.com/users/mozilla,Available,404,8.419839921999937
+mozilla,OurDJTalk,https://ourdjtalk.com/,https://ourdjtalk.com/members?username=mozilla,Available,200,8.708838699000012
+mozilla,Outgress,https://outgress.com/,https://outgress.com/agents/mozilla,Claimed,200,8.709576554000023
+mozilla,PCGamer,https://pcgamer.com,https://forums.pcgamer.com/members/?username=mozilla,Claimed,200,8.541395766999926
+mozilla,PSNProfiles.com,https://psnprofiles.com/,https://psnprofiles.com/mozilla,Available,403,8.501393351000047
+mozilla,Packagist,https://packagist.org/,https://packagist.org/packages/mozilla/,Claimed,200,8.648360964000062
+mozilla,Pastebin,https://pastebin.com/,https://pastebin.com/u/mozilla,Claimed,200,8.507669577000001
+mozilla,Patched,https://patched.sh/,https://patched.sh/User/mozilla,Available,404,9.322019544
+mozilla,Patreon,https://www.patreon.com/,https://www.patreon.com/mozilla,Available,403,8.426087177
+mozilla,PentesterLab,https://pentesterlab.com/,https://pentesterlab.com/profile/mozilla,Available,404,8.825848173000054
+mozilla,HotUKdeals,https://www.hotukdeals.com/,https://www.hotukdeals.com/profile/mozilla,Available,410,9.108286088
+mozilla,Mydealz,https://www.mydealz.de/,https://www.mydealz.de/profile/mozilla,Claimed,200,9.284053148999988
+mozilla,Chollometro,https://www.chollometro.com/,https://www.chollometro.com/profile/mozilla,Available,410,8.804850278999993
+mozilla,PepperNL,https://nl.pepper.com/,https://nl.pepper.com/profile/mozilla,Available,410,8.916923394999912
+mozilla,PepperPL,https://www.pepper.pl/,https://www.pepper.pl/profile/mozilla,Available,410,8.926608392999924
+mozilla,Preisjaeger,https://www.preisjaeger.at/,https://www.preisjaeger.at/profile/mozilla,Available,410,8.923214700000017
+mozilla,Pepperdeals,https://www.pepperdeals.se/,https://www.pepperdeals.se/profile/mozilla,Available,410,9.053534770000056
+mozilla,PepperealsUS,https://www.pepperdeals.com/,https://www.pepperdeals.com/profile/mozilla,WAF,403,8.788727103000042
+mozilla,Promodescuentos,https://www.promodescuentos.com/,https://www.promodescuentos.com/profile/mozilla,Available,410,9.158957915999963
+mozilla,Periscope,https://www.periscope.tv/,https://www.periscope.tv/mozilla/,Available,404,8.970321314999978
+mozilla,Pinkbike,https://www.pinkbike.com/,https://www.pinkbike.com/u/mozilla/,Available,403,9.054329119000045
+mozilla,pixelfed.social,https://pixelfed.social,https://pixelfed.social/mozilla/,Available,404,8.94645106500002
+mozilla,PlayStore,https://play.google.com/store,https://play.google.com/store/apps/developer?id=mozilla,Available,404,9.307821428000011
+mozilla,Playstrategy,https://playstrategy.org,https://playstrategy.org/@/mozilla,Available,404,9.248276349000093
+mozilla,Plurk,https://www.plurk.com/,https://www.plurk.com/mozilla,Claimed,200,9.423797480000076
+mozilla,Pokemon Showdown,https://pokemonshowdown.com,https://pokemonshowdown.com/users/mozilla,Claimed,200,9.195999611999923
+mozilla,Polarsteps,https://polarsteps.com/,https://polarsteps.com/mozilla,Available,403,9.286017844000071
+mozilla,Polygon,https://www.polygon.com/,https://www.polygon.com/users/mozilla,Available,404,9.204713123000033
+mozilla,Polymart,https://polymart.org/,https://polymart.org/user/mozilla,Available,301,9.11717860500005
+mozilla,ProductHunt,https://www.producthunt.com/,https://www.producthunt.com/@mozilla,Available,403,9.262926765999964
+mozilla,programming.dev,https://programming.dev,https://programming.dev/u/mozilla,WAF,403,9.277627708999944
+mozilla,Pychess,https://www.pychess.org,https://www.pychess.org/@/mozilla,Available,404,9.558282947000066
+mozilla,PromoDJ,http://promodj.com/,http://promodj.com/mozilla,Unknown,?,
+mozilla,Pronouns.page,https://pronouns.page/,https://pronouns.page/@mozilla,Claimed,200,9.554686229000026
+mozilla,PyPi,https://pypi.org,https://pypi.org/user/mozilla,Available,404,9.212305167999943
+mozilla,Python.org Discussions,https://discuss.python.org,https://discuss.python.org/u/mozilla/summary,Available,404,9.880213176999973
+mozilla,Rajce.net,https://www.rajce.idnes.cz/,https://mozilla.rajce.idnes.cz/,Available,410,10.116890850999994
+mozilla,Rarible,https://rarible.com/,https://rarible.com/marketplace/api/v4/urls/mozilla,Claimed,200,10.812675280000008
+mozilla,Rate Your Music,https://rateyourmusic.com/,https://rateyourmusic.com/~mozilla,Available,403,9.524245349000012
+mozilla,Rclone Forum,https://forum.rclone.org/,https://forum.rclone.org/u/mozilla,Available,404,9.979168552000033
+mozilla,Redbubble,https://www.redbubble.com/,https://www.redbubble.com/people/mozilla,Available,403,9.469303929000034
+mozilla,Reddit,https://www.reddit.com/,https://www.reddit.com/user/mozilla,Claimed,200,9.576912077999964
+mozilla,Realmeye,https://www.realmeye.com/,https://www.realmeye.com/player/mozilla,Claimed,200,10.081759467999973
+mozilla,Reisefrage,https://www.reisefrage.net/,https://www.reisefrage.net/nutzer/mozilla,Available,403,9.463714793000008
+mozilla,Replit.com,https://replit.com/,https://replit.com/@mozilla,Claimed,200,9.611336359000006
+mozilla,ResearchGate,https://www.researchgate.net/,,Illegal,,
+mozilla,ReverbNation,https://www.reverbnation.com/,https://www.reverbnation.com/mozilla,Claimed,200,10.120854065000003
+mozilla,Roblox,https://www.roblox.com/,https://www.roblox.com/user.aspx?username=mozilla,Available,404,9.781978892000097
+mozilla,RoyalCams,https://royalcams.com,https://royalcams.com/profile/mozilla,Available,404,10.64085753400002
+mozilla,Ruby Forums,https://ruby-forums.com,https://ruby-forum.com/u/mozilla/summary,Available,404,10.151248291000002
+mozilla,RubyGems,https://rubygems.org/,https://rubygems.org/profiles/mozilla,Available,404,9.73977933599997
+mozilla,Rumble,https://rumble.com/,https://rumble.com/user/mozilla,Available,403,9.677603861999955
+mozilla,RuneScape,https://www.runescape.com/,https://apps.runescape.com/runemetrics/app/overview/player/mozilla,Unknown,?,
+mozilla,SWAPD,https://swapd.co/,https://swapd.co/u/mozilla,Available,403,9.974606275000042
+mozilla,Sbazar.cz,https://www.sbazar.cz/,https://www.sbazar.cz/mozilla,Available,404,10.312830707000103
+mozilla,Scratch,https://scratch.mit.edu/,https://scratch.mit.edu/users/mozilla,Claimed,200,10.223540420999939
+mozilla,Scribd,https://www.scribd.com/,https://www.scribd.com/mozilla,Claimed,200,10.015679715000033
+mozilla,SEOForum,https://www.seoforum.com/,https://seoforum.com/@mozilla,Available,404,11.263877500000035
+mozilla,Shelf,https://www.shelf.im/,https://www.shelf.im/mozilla,Claimed,200,10.23223357400002
+mozilla,ShitpostBot5000,https://www.shitpostbot.com/,https://www.shitpostbot.com/user/mozilla,Available,404,10.242192440000053
+mozilla,Signal,https://community.signalusers.org,https://community.signalusers.org/u/mozilla,Available,404,10.208708797999975
+mozilla,Sketchfab,https://sketchfab.com/,https://sketchfab.com/mozilla,Claimed,200,10.361631780000039
+mozilla,Slack,https://slack.com,https://mozilla.slack.com,Available,403,10.246093779000034
+mozilla,Slant,https://www.slant.co/,https://www.slant.co/users/mozilla,Available,526,10.366729220000025
+mozilla,Slashdot,https://slashdot.org,https://slashdot.org/~mozilla,WAF,403,10.493779471000039
+mozilla,SlideShare,https://slideshare.net/,https://slideshare.net/mozilla,Claimed,200,10.323409891999972
+mozilla,Slides,https://slides.com/,https://slides.com/mozilla,Available,404,10.40897128100005
+mozilla,SmugMug,https://smugmug.com,https://mozilla.smugmug.com,Available,404,10.50272682100001
+mozilla,Smule,https://www.smule.com/,https://www.smule.com/mozilla,WAF,403,10.619565677999958
+mozilla,Snapchat,https://www.snapchat.com,https://www.snapchat.com/add/mozilla,Claimed,200,10.600206143000037
+mozilla,SOOP,https://www.sooplive.co.kr/,https://www.sooplive.co.kr/station/mozilla,Claimed,200,11.88060954599996
+mozilla,SoundCloud,https://soundcloud.com/,https://soundcloud.com/mozilla,Claimed,200,10.783864215999984
+mozilla,SourceForge,https://sourceforge.net/,https://sourceforge.net/u/mozilla,Available,403,10.538641214999984
+mozilla,SpaceHey,https://spacehey.com/,https://spacehey.com/mozilla,Available,404,10.985704908000002
+mozilla,SoylentNews,https://soylentnews.org,https://soylentnews.org/~mozilla,Available,200,10.973783959000002
+mozilla,SpeakerDeck,https://speakerdeck.com/,https://speakerdeck.com/mozilla,Available,404,10.695542659000012
+mozilla,Speedrun.com,https://speedrun.com/,https://speedrun.com/users/mozilla,Available,403,10.94186120500001
+mozilla,Spells8,https://spells8.com,https://forum.spells8.com/u/mozilla,Available,404,10.734404041999937
+mozilla,Splice,https://splice.com/,https://splice.com/mozilla,Available,404,10.872407423000027
+mozilla,Splits.io,https://splits.io,https://splits.io/users/mozilla,Available,404,10.742610461999902
+mozilla,Sporcle,https://www.sporcle.com/,https://www.sporcle.com/user/mozilla/people,Available,401,10.717584564999925
+mozilla,Sportlerfrage,https://www.sportlerfrage.net/,https://www.sportlerfrage.net/nutzer/mozilla,Available,403,10.878102853999962
+mozilla,SportsRU,https://www.sports.ru/,https://www.sports.ru/profile/mozilla/,Available,404,11.186298368000053
+mozilla,Spotify,https://open.spotify.com/,https://open.spotify.com/user/mozilla,Claimed,200,10.859664168999984
+mozilla,Star Citizen,https://robertsspaceindustries.com/,https://robertsspaceindustries.com/citizens/mozilla,Available,404,11.005149078000045
+mozilla,Status Cafe,https://status.cafe/,https://status.cafe/users/mozilla,Available,404,11.573023638999985
+mozilla,Steam Community (Group),https://steamcommunity.com/,https://steamcommunity.com/groups/mozilla,Claimed,200,11.027260248999937
+mozilla,Steam Community (User),https://steamcommunity.com/,https://steamcommunity.com/id/mozilla/,Claimed,429,11.221522420000042
+mozilla,Strava,https://www.strava.com/,https://www.strava.com/athletes/mozilla,Available,404,11.196684983000068
+mozilla,Substack,https://substack.com/,https://mozilla.substack.com/,Claimed,200,11.018006790999948
+mozilla,SublimeForum,https://forum.sublimetext.com/,https://forum.sublimetext.com/u/mozilla,Available,404,11.118446135999989
+mozilla,TETR.IO,https://tetr.io,https://ch.tetr.io/u/mozilla,Claimed,200,11.163207087000046
+mozilla,TheMovieDB,https://www.themoviedb.org/,https://www.themoviedb.org/u/mozilla,Claimed,200,11.022317861000033
+mozilla,TikTok,https://www.tiktok.com,https://www.tiktok.com/@mozilla,Claimed,200,12.598999735999996
+mozilla,Tiendanube,https://www.tiendanube.com/,https://mozilla.mitiendanube.com/,Available,410,11.301475417000006
+mozilla,Topcoder,https://topcoder.com/,https://profiles.topcoder.com/mozilla/,Available,404,11.21204499099997
+mozilla,Topmate,https://topmate.io/,https://topmate.io/mozilla,Available,403,11.44175230899998
+mozilla,TRAKTRAIN,https://traktrain.com/,https://traktrain.com/mozilla,Available,404,11.544768918000045
+mozilla,Telegram,https://t.me/,https://t.me/mozilla,Claimed,200,11.492176305000044
+mozilla,Tellonym.me,https://tellonym.me/,https://tellonym.me/mozilla,Claimed,200,11.713585084999977
+mozilla,Tenor,https://tenor.com/,https://tenor.com/users/mozilla,Claimed,200,11.825866265000059
+mozilla,Terraria Forums,https://forums.terraria.org/index.php,https://forums.terraria.org/index.php?search/42798315/&c[users]=mozilla&o=relevance,Available,404,11.468674220000025
+mozilla,ThemeForest,https://themeforest.net/,https://themeforest.net/user/mozilla,Claimed,200,11.506173676999992
+mozilla,tistory,https://www.tistory.com/,https://mozilla.tistory.com/,Available,404,12.63351074700006
+mozilla,TradingView,https://www.tradingview.com/,https://www.tradingview.com/u/mozilla/,Claimed,200,11.754326384000024
+mozilla,Trakt,https://www.trakt.tv/,https://www.trakt.tv/users/mozilla,Claimed,200,12.648184852999975
+mozilla,TrashboxRU,https://trashbox.ru/,https://trashbox.ru/users/mozilla,Available,404,13.397547212999939
+mozilla,Trawelling,https://traewelling.de/,https://traewelling.de/@mozilla,Available,404,11.93069591699998
+mozilla,Trello,https://trello.com/,https://trello.com/mozilla,Available,404,11.548166596999977
+mozilla,TryHackMe,https://tryhackme.com/,https://tryhackme.com/p/mozilla,Claimed,429,11.657465351999917
+mozilla,Tuna,https://tuna.voicemod.net/,https://tuna.voicemod.net/user/mozilla,Available,500,12.119529381000007
+mozilla,Tweakers,https://tweakers.net,https://tweakers.net/gallery/mozilla,Available,403,11.69922787300004
+mozilla,Twitch,https://www.twitch.tv,https://www.twitch.tv/mozilla,Available,200,11.623611063999988
+mozilla,Trovo,https://trovo.live,https://trovo.live/s/mozilla/,Unknown,?,
+mozilla,Twitter,https://x.com/,https://x.com/mozilla,Unknown,?,
+mozilla,Typeracer,https://typeracer.com,https://data.typeracer.com/pit/profile?user=mozilla,Claimed,200,12.061165802000005
+mozilla,Ultimate-Guitar,https://ultimate-guitar.com/,https://ultimate-guitar.com/u/mozilla,Claimed,200,12.44085485000005
+mozilla,Unsplash,https://unsplash.com/,https://unsplash.com/@mozilla,Available,401,11.923399553999957
+mozilla,Untappd,https://untappd.com/,https://untappd.com/user/mozilla,Claimed,200,12.129373315999942
+mozilla,Valorant Forums,https://valorantforums.com,https://valorantforums.com/u/mozilla,Available,404,12.176266162000047
+mozilla,VK,https://vk.com/,https://vk.com/mozilla,Claimed,200,12.904674806999992
+mozilla,VSCO,https://vsco.co/,https://vsco.co/mozilla,Available,403,12.091871461999972
+mozilla,Velog,https://velog.io/,https://velog.io/@mozilla/posts,Available,404,13.12404431899995
+mozilla,Velomania,https://forum.velomania.ru/,https://forum.velomania.ru/member.php?username=mozilla,Claimed,200,12.879709152000032
+mozilla,Venmo,https://venmo.com/,https://account.venmo.com/u/mozilla,Claimed,200,12.286381860999995
+mozilla,Vero,https://vero.co/,https://vero.co/mozilla,Claimed,200,12.551199907000068
+mozilla,Vimeo,https://vimeo.com/,https://vimeo.com/mozilla,Claimed,200,12.460285625999973
+mozilla,VirusTotal,https://www.virustotal.com/,https://www.virustotal.com/gui/user/mozilla,Claimed,200,12.811330614999974
+mozilla,VLR,https://www.vlr.gg,https://www.vlr.gg/user/mozilla,Available,404,12.508242813000038
+mozilla,WICG Forum,https://discourse.wicg.io/,https://discourse.wicg.io/u/mozilla/summary,Available,404,12.611709001999998
+mozilla,Wakatime,https://wakatime.com/,https://wakatime.com/@mozilla,Available,404,12.759135087999994
+mozilla,Warrior Forum,https://www.warriorforum.com/,https://www.warriorforum.com/members/mozilla.html,Claimed,200,12.693027449000056
+mozilla,Wattpad,https://www.wattpad.com/,https://www.wattpad.com/user/mozilla,Claimed,200,12.532991009000057
+mozilla,WebNode,https://www.webnode.cz/,https://mozilla.webnode.cz/,Available,404,12.979731562999973
+mozilla,Weblate,https://hosted.weblate.org/,https://hosted.weblate.org/user/mozilla/,Available,403,13.00480066
+mozilla,Weebly,https://weebly.com/,https://mozilla.weebly.com/,Claimed,200,12.874609672999895
+mozilla,Wikidot,http://www.wikidot.com/,http://www.wikidot.com/user:info/mozilla,Claimed,200,12.838355960999934
+mozilla,Wikipedia,https://www.wikipedia.org/,https://en.wikipedia.org/wiki/Special:CentralAuth/mozilla?uselang=qqx,Claimed,429,12.897886600999982
+mozilla,Windy,https://windy.com/,https://community.windy.com/user/mozilla,Available,403,13.221053101000052
+mozilla,Wix,https://wix.com/,https://mozilla.wix.com,Available,404,12.885983737999936
+mozilla,WolframalphaForum,https://community.wolfram.com/,https://community.wolfram.com/web/mozilla/home,Available,404,13.10295109599997
+mozilla,WordPress,https://wordpress.com,https://mozilla.wordpress.com/,Claimed,200,13.16564300999994
+mozilla,WordPressOrg,https://wordpress.org/,https://profiles.wordpress.org/mozilla/,Claimed,200,13.265493780000043
+mozilla,Wordnik,https://www.wordnik.com/,https://www.wordnik.com/users/mozilla,Available,400,13.381655694000074
+mozilla,Wykop,https://www.wykop.pl,https://www.wykop.pl/ludzie/mozilla,Claimed,200,14.085653021999974
+mozilla,Xbox Gamertag,https://xboxgamertag.com/,https://xboxgamertag.com/search/mozilla,Claimed,200,13.089748025000063
+mozilla,YandexMusic,https://music.yandex,https://music.yandex/users/mozilla/playlists,Claimed,404,14.866844667999999
+mozilla,YouNow,https://www.younow.com/,https://www.younow.com/mozilla/,Claimed,200,13.298191664
+mozilla,YouPic,https://youpic.com/,https://youpic.com/photographer/mozilla/,Available,403,13.20847590599999
+mozilla,YouTube,https://www.youtube.com/,https://www.youtube.com/@mozilla,Claimed,200,13.721373986999993
+mozilla,akniga,https://akniga.org/,https://akniga.org/profile/mozilla,Claimed,200,14.821397830000024
+mozilla,authorSTREAM,http://www.authorstream.com/,http://www.authorstream.com/mozilla/,Claimed,200,13.076416311999992
+mozilla,babyblogRU,https://www.babyblog.ru/,https://www.babyblog.ru/user/mozilla,Available,401,13.690066251000076
+mozilla,chaos.social,https://chaos.social/,https://chaos.social/@mozilla,Available,404,14.298558359000026
+mozilla,couchsurfing,https://www.couchsurfing.com/,https://www.couchsurfing.com/people/mozilla,Claimed,200,13.776980779000041
+mozilla,d3RU,https://d3.ru/,https://d3.ru/user/mozilla/posts,Available,404,14.801555690999976
+mozilla,dailykos,https://www.dailykos.com,https://www.dailykos.com/user/mozilla,Claimed,404,13.792900641000074
+mozilla,datingRU,http://dating.ru,http://dating.ru/mozilla,Unknown,?,
+mozilla,devRant,https://devrant.com/,https://devrant.com/users/mozilla,Available,302,13.643007797999985
+mozilla,drive2,https://www.drive2.ru/,https://www.drive2.ru/users/mozilla,Available,403,14.356155091000005
+mozilla,eGPU,https://egpu.io/,https://egpu.io/forums/profile/mozilla/,Available,404,13.79900331600004
+mozilla,eintracht,https://eintracht.de,https://community.eintracht.de/fans/mozilla,Claimed,200,14.115943821999963
+mozilla,fixya,https://www.fixya.com,https://www.fixya.com/users/mozilla,Claimed,202,13.578563742000028
+mozilla,fl,https://www.fl.ru/,https://www.fl.ru/users/mozilla,Available,404,14.13181186099996
+mozilla,forum_guns,https://forum.guns.ru/,https://forum.guns.ru/forummisc/blog/mozilla,Unknown,?,
+mozilla,freecodecamp,https://www.freecodecamp.org/,https://www.freecodecamp.org/mozilla,Available,404,13.761300412999958
+mozilla,furaffinity,https://www.furaffinity.net,https://www.furaffinity.net/user/mozilla,Claimed,200,14.009453301000008
+mozilla,geocaching,https://www.geocaching.com/,https://www.geocaching.com/p/default.aspx?u=mozilla,Claimed,200,14.252723384999967
+mozilla,habr,https://habr.com/,https://habr.com/ru/users/mozilla,Claimed,200,14.576391131999912
+mozilla,hackster,https://www.hackster.io,https://www.hackster.io/mozilla,Claimed,200,14.559948731999953
+mozilla,hunting,https://www.hunting.ru/forum/,https://www.hunting.ru/forum/members/?username=mozilla,Claimed,403,15.620384946000058
+mozilla,igromania,http://forum.igromania.ru/,http://forum.igromania.ru/member.php?username=mozilla,Unknown,?,
+mozilla,interpals,https://www.interpals.net/,https://www.interpals.net/mozilla,Claimed,200,14.158665546000066
+mozilla,irecommend,https://irecommend.ru/,https://irecommend.ru/users/mozilla,Unknown,?,
+mozilla,jbzd.com.pl,https://jbzd.com.pl/,https://jbzd.com.pl/uzytkownik/mozilla,Claimed,200,14.66533776499989
+mozilla,jeuxvideo,https://www.jeuxvideo.com,https://www.jeuxvideo.com/profil/mozilla,WAF,403,14.493947888999969
+mozilla,kofi,https://ko-fi.com,https://ko-fi.com/mozilla,Available,404,14.763786840999956
+mozilla,kwork,https://www.kwork.ru/,https://kwork.ru/user/mozilla,Claimed,200,14.829141609999965
+mozilla,last.fm,https://last.fm/,https://last.fm/user/mozilla,Available,600,14.955036139999947
+mozilla,leasehackr,https://forum.leasehackr.com/,https://forum.leasehackr.com/u/mozilla/summary/,Available,404,14.707445000999996
+mozilla,livelib,https://www.livelib.ru/,https://www.livelib.ru/reader/mozilla,Available,404,15.469192442000008
+mozilla,mastodon.cloud,https://mastodon.cloud/,https://mastodon.cloud/@mozilla,Available,404,15.191471947999958
+mozilla,mastodon.social,https://chaos.social/,https://mastodon.social/@mozilla,Claimed,200,15.071283881999989
+mozilla,mastodon.xyz,https://mastodon.xyz/,https://mastodon.xyz/@mozilla,Available,404,15.610309382999958
+mozilla,mstdn.social,https://mstdn.social/,https://mstdn.social/@mozilla,Available,404,15.444896995000022
+mozilla,mercadolivre,https://www.mercadolivre.com.br,https://www.mercadolivre.com.br/perfil/mozilla,Claimed,200,15.449562913000022
+mozilla,minds,https://www.minds.com,https://www.minds.com/mozilla/,Claimed,200,15.11356277699997
+mozilla,moikrug,https://moikrug.ru/,https://moikrug.ru/mozilla,Available,404,15.967650003000017
+mozilla,mstdn.io,https://mstdn.io/,https://mstdn.io/@mozilla,Available,404,15.635504730999969
+mozilla,nairaland.com,https://www.nairaland.com/,https://www.nairaland.com/mozilla,Available,403,15.20387357900006
+mozilla,n8n Community,https://community.n8n.io/,https://community.n8n.io/u/mozilla/summary,Available,404,15.440022236000004
+mozilla,nnRU,https://www.nn.ru/,https://mozilla.www.nn.ru/,Claimed,200,16.475888305000012
+mozilla,note,https://note.com/,https://note.com/mozilla,Available,404,15.434966992
+mozilla,npm,https://www.npmjs.com/,https://www.npmjs.com/~mozilla,Available,403,15.459481342999993
+mozilla,omg.lol,https://home.omg.lol,https://mozilla.omg.lol,Available,200,15.974773464999998
+mozilla,opennet,https://www.opennet.ru/,https://www.opennet.ru/~mozilla,Claimed,200,16.089930891999984
+mozilla,osu!,https://osu.ppy.sh/,https://osu.ppy.sh/users/mozilla,Claimed,200,16.009896673999947
+mozilla,phpRU,https://php.ru/forum/,https://php.ru/forum/members/?username=mozilla,Claimed,403,16.61689083400006
+mozilla,pikabu,https://pikabu.ru/,https://pikabu.ru/@mozilla,Claimed,200,15.95891059400003
+mozilla,Pinterest,https://www.pinterest.com/,https://www.pinterest.com/mozilla/,Claimed,200,16.017355602000066
+mozilla,pr0gramm,https://pr0gramm.com/,https://pr0gramm.com/user/mozilla,Claimed,200,16.347899589999997
+mozilla,prog.hu,https://prog.hu/,https://prog.hu/azonosito/info/mozilla,Available,429,16.29917158300009
+mozilla,satsisRU,https://satsis.info/,https://satsis.info/user/mozilla,Available,404,15.986195828000064
+mozilla,sessionize,https://sessionize.com/,https://sessionize.com/mozilla,Available,404,16.056953541999974
+mozilla,social.tchncs.de,https://social.tchncs.de/,https://social.tchncs.de/@mozilla,Claimed,200,16.305337612000017
+mozilla,spletnik,https://spletnik.ru/,https://spletnik.ru/user/mozilla,Available,404,16.526534407999975
+mozilla,svidbook,https://www.svidbook.ru/,https://www.svidbook.ru/user/mozilla,Available,410,18.722646035000025
+mozilla,threads,https://www.threads.net/,https://www.threads.net/@mozilla,Claimed,200,16.484055294999962
+mozilla,toster,https://www.toster.ru/,https://www.toster.ru/user/mozilla/answers,Available,404,17.079110810999964
+mozilla,tumblr,https://www.tumblr.com/,https://mozilla.tumblr.com/,Claimed,200,16.51946577199999
+mozilla,uid,https://uid.me/,http://uid.me/mozilla,Available,404,17.635547101000043
+mozilla,write.as,https://write.as,https://write.as/mozilla,Available,404,16.398418509999942
+mozilla,znanylekarz.pl,https://znanylekarz.pl,https://www.znanylekarz.pl/mozilla,Available,404,16.469311178999988
+mozilla,Platzi,https://platzi.com/,https://platzi.com/p/mozilla/,Available,404,16.872160101999953
+mozilla,BabyRu,https://www.baby.ru/,https://www.baby.ru/u/mozilla,Available,404,17.327273836000018
+mozilla,Wowhead,https://wowhead.com/,https://wowhead.com/user=mozilla,Claimed,202,16.474581489000002
+mozilla,addons.wago.io,https://addons.wago.io/,https://addons.wago.io/user/mozilla,Available,404,18.29050966500006
+mozilla,CurseForge,https://www.curseforge.com.,https://www.curseforge.com/members/mozilla/projects,Available,403,16.572803754000006

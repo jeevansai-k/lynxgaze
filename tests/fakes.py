@@ -1,0 +1,140 @@
+"""Test doubles: fake tool binaries and in-process fake adapters."""
+
+from __future__ import annotations
+
+import asyncio
+import stat
+import textwrap
+from pathlib import Path
+from typing import ClassVar
+
+from lynxgaze.adapters.base import Adapter, RunContext
+from lynxgaze.domain import (
+    AdapterResult,
+    EntityType,
+    Finding,
+    FindingKind,
+    HealthReport,
+    HealthState,
+    Polarity,
+    RunStatus,
+    Seed,
+    SeedType,
+)
+
+FIXTURES = Path(__file__).parent / "fixtures"
+SHERLOCK_CSV = FIXTURES / "sherlock" / "mozilla-0.16.2.csv"
+MAIGRET_JSON = FIXTURES / "maigret" / "report_mozilla_simple-0.6.7.json"
+
+
+def write_script(path: Path, body: str) -> Path:
+    path.write_text("#!/usr/bin/env python3\n" + textwrap.dedent(body))
+    path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return path
+
+
+def fake_sherlock(bin_dir: Path, mode: str = "ok") -> Path:
+    """A `sherlock` that answers --version and writes the recorded CSV."""
+    return write_script(
+        bin_dir / "sherlock",
+        f"""
+        import shutil, sys, time
+        args = sys.argv[1:]
+        if args == ["--version"]:
+            print("Sherlock v0.16.2"); sys.exit(0)
+        mode = {mode!r}
+        if mode == "crash":
+            print("Traceback: boom", file=sys.stderr); sys.exit(1)
+        if mode == "hang":
+            time.sleep(60)
+        out = args[args.index("--folderoutput") + 1]
+        user = args[args.index("--") + 1]
+        import os; os.makedirs(out, exist_ok=True)
+        if mode == "drift":
+            open(f"{{out}}/{{user}}.csv", "w").write("site,found\\nGitHub,yes\\n"); sys.exit(0)
+        shutil.copy({str(SHERLOCK_CSV)!r}, f"{{out}}/{{user}}.csv")
+        print("[*] done")
+        """,
+    )
+
+
+def fake_maigret(bin_dir: Path, mode: str = "ok") -> Path:
+    return write_script(
+        bin_dir / "maigret",
+        f"""
+        import os, shutil, sys, time
+        args = sys.argv[1:]
+        if args == ["--version"]:
+            print("maigret 0.6.7"); sys.exit(0)
+        for banned in ("--cloudflare-bypass", "--permute", "--ai", "--use-disabled-sites"):
+            if banned in args:
+                print("banned flag " + banned, file=sys.stderr); sys.exit(9)
+        if {mode!r} == "hang":
+            time.sleep(60)
+        out = args[args.index("--folderoutput") + 1]
+        user = args[args.index("--") + 1]
+        os.makedirs(out, exist_ok=True)
+        shutil.copy({str(MAIGRET_JSON)!r}, f"{{out}}/report_{{user}}_simple.json")
+        """,
+    )
+
+
+def account_finding(
+    adapter: str,
+    platform: str,
+    user: str,
+    polarity: Polarity = Polarity.POSITIVE,
+    confidence: float = 0.5,
+) -> Finding:
+    return Finding(
+        adapter=adapter,
+        kind=FindingKind.ACCOUNT_PRESENCE,
+        polarity=polarity,
+        entity_type=EntityType.ACCOUNT,
+        entity_key=f"{platform}/{user.casefold()}",
+        entity_display=f"{user} @ {platform}",
+        confidence=confidence if polarity is Polarity.POSITIVE else 0.0,
+    )
+
+
+class FakeAdapter(Adapter):
+    """In-process adapter whose behaviour is chosen per test."""
+
+    name: ClassVar[str] = "fake"
+    seed_types = frozenset({SeedType.USERNAME})
+    methodology: ClassVar[str] = "fake-method"
+
+    def __init__(
+        self,
+        name: str,
+        behaviour: str = "ok",
+        findings: list[Finding] | None = None,
+        methodology: str = "fake-method",
+    ) -> None:
+        from lynxgaze.config import AdapterSettings, SandboxSettings
+        from lynxgaze.sandbox import Sandbox
+
+        super().__init__(AdapterSettings(timeout_seconds=1), Sandbox(SandboxSettings()))
+        self.name = name  # type: ignore[misc]
+        self.methodology = methodology  # type: ignore[misc]
+        self.behaviour = behaviour
+        self.findings = findings or []
+        self.calls = 0
+
+    async def run(self, seed: Seed, ctx: RunContext) -> AdapterResult:
+        self.calls += 1
+        if self.behaviour == "crash":
+            raise RuntimeError("adapter bug")
+        if self.behaviour == "hang":
+            await asyncio.sleep(3600)
+        ctx.store(b"raw output", "stdout")
+        return AdapterResult(
+            status=RunStatus.OK, findings=self.findings, artifacts=list(ctx.stored)
+        )
+
+    async def health(self) -> HealthReport:
+        if self.behaviour == "unavailable":
+            return HealthReport(
+                adapter=self.name, state=HealthState.UNAVAILABLE, detail="not installed"
+            )
+        return HealthReport(adapter=self.name, state=HealthState.HEALTHY, tool_version="1.0")
