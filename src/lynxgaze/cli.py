@@ -15,14 +15,15 @@ import typer
 from lynxgaze import __version__
 from lynxgaze.classify import SeedError, classify, normalize
 from lynxgaze.context import AppContext
-from lynxgaze.domain import LegalBasis, ScanStatus, SeedType
+from lynxgaze.domain import LegalBasis, ScanStatus, SeedType, utcnow
+from lynxgaze.engine.breaker import BreakerState
 from lynxgaze.engine.orchestrator import Orchestrator, ScanRequest
 from lynxgaze.guardrails import consent, policy
 from lynxgaze.guardrails.audit import append_event, verify_chain
 from lynxgaze.guardrails.terms import TERMS_TEXT, TERMS_VERSION
 from lynxgaze.reports.model import build_report, json_schema
-from lynxgaze.reports.render import ReportFormat, write_reports
-from lynxgaze.storage import repo
+from lynxgaze.reports.render import PdfUnavailableError, ReportFormat, write_reports
+from lynxgaze.storage import repo, retention
 
 app = typer.Typer(
     name="lynx",
@@ -161,6 +162,11 @@ def audit_log(
                         "action": event.action,
                         "target": event.target,
                         "details": event.details,
+                        "personal_data": (
+                            event.sensitive
+                            if event.sensitive is not None
+                            else ("[erased]" if event.sensitive_digest else None)
+                        ),
                         "hash": event.hash,
                     },
                     ensure_ascii=False,
@@ -179,7 +185,11 @@ def audit_verify(config: ConfigOption = None) -> None:
     finally:
         ctx.close()
     if result.ok:
-        typer.secho(f"audit chain OK ({result.checked} events)", fg=typer.colors.GREEN)
+        typer.secho(
+            f"audit chain OK ({result.checked} events, personal data erased from "
+            f"{result.redacted} by retention)",
+            fg=typer.colors.GREEN,
+        )
         return
     raise _fail(f"audit chain BROKEN at event {result.first_bad_seq}: {result.reason}")
 
@@ -243,7 +253,7 @@ def scope_check(
 
 # -- M1: scanning and reports ---------------------------------------------------
 
-DEFAULT_FORMATS = "json,graphml,html"
+DEFAULT_FORMATS = "json,graphml,html,pdf"
 
 
 def _parse_formats(value: str) -> list[ReportFormat]:
@@ -254,23 +264,58 @@ def _parse_formats(value: str) -> list[ReportFormat]:
         raise _fail(f"unknown report format in {value!r}; choose from {choices}") from exc
 
 
-def _export(ctx: AppContext, scan_id: str, out: Path | None, formats: list[ReportFormat]) -> None:
+def _export(
+    ctx: AppContext,
+    scan_id: str,
+    out: Path | None,
+    formats: list[ReportFormat],
+    *,
+    pdf_optional: bool,
+) -> None:
+    """Write reports. A missing PDF engine is a warning when PDF was only a default."""
     with ctx.db.session() as session:
         scan = repo.get_scan(session, scan_id)
         if scan is None:
             raise _fail(f"scan not found: {scan_id}")
         report = build_report(session, scan)
         target = out or ctx.settings.reports_dir / scan.id
-        paths = write_reports(report, target, formats)
+        try:
+            paths = write_reports(report, target, formats)
+        except PdfUnavailableError as exc:
+            if not pdf_optional:
+                raise _fail(str(exc)) from exc
+            typer.secho(f"warning: PDF skipped: {exc}", fg=typer.colors.YELLOW, err=True)
+            formats = [f for f in formats if f is not ReportFormat.PDF]
+            paths = write_reports(report, target, formats)
         append_event(
             session,
             actor=ctx.operator,
             action="report.export",
             target=scan.id,
-            details={"formats": [f.value for f in formats], "paths": [str(p) for p in paths]},
+            subject_ref=scan.id,
+            details={"formats": [f.value for f in formats]},
+            sensitive={"paths": [str(p) for p in paths]},
         )
     for p in paths:
         typer.echo(f"  {p}")
+
+
+def _auto_purge(ctx: AppContext) -> None:
+    if not ctx.settings.retention_auto_purge:
+        return
+    result = retention.purge_expired(
+        ctx.db,
+        ctx.artifacts,
+        ctx.settings.reports_dir,
+        now=utcnow(),
+        actor=ctx.operator,
+    )
+    if result.scans:
+        typer.secho(
+            f"retention: deleted {result.scans} expired scan(s) before scanning",
+            fg=typer.colors.BLUE,
+            err=True,
+        )
 
 
 @app.command()
@@ -323,6 +368,7 @@ def scan(
 
     ctx = _context(config)
     try:
+        _auto_purge(ctx)
         orchestrator = Orchestrator(ctx)
         request = ScanRequest(
             seed=parsed,
@@ -357,24 +403,40 @@ def scan(
         counts = ", ".join(f"{k}: {v}" for k, v in sorted(by_status.items()))
         typer.echo(f"results: {counts or 'none'}")
         typer.echo("reports:")
-        _export(ctx, outcome.scan_id, out, report_formats)
+        _export(ctx, outcome.scan_id, out, report_formats, pdf_optional=formats == DEFAULT_FORMATS)
     finally:
         ctx.close()
 
 
 @app.command()
-def tools(config: ConfigOption = None) -> None:
-    """Show every tool adapter, the seed types it handles, and its health."""
+def tools(
+    config: ConfigOption = None,
+    reset_breaker: Annotated[
+        str | None,
+        typer.Option(help="Close the circuit breaker of this tool ('all' for every tool)"),
+    ] = None,
+) -> None:
+    """Show every tool adapter, the seed types it handles, its health and circuit state."""
     ctx = _context(config)
     try:
         orchestrator = Orchestrator(ctx)
+        if reset_breaker is not None:
+            target = None if reset_breaker == "all" else reset_breaker
+            if target is not None and target not in orchestrator.adapters:
+                raise _fail(f"unknown tool: {target}")
+            orchestrator.breaker.reset(target)
+            ctx.audit.record(actor=ctx.operator, action="tools.reset_breaker", target=reset_breaker)
+            typer.echo(f"circuit breaker reset: {reset_breaker}")
         reports = {h.adapter: h for h in asyncio.run(orchestrator.health())}
+        breakers = {b.adapter: b for b in orchestrator.breaker.all(utcnow())}
         for name, adapter in orchestrator.adapters.items():
             h = reports[name]
             seeds = ",".join(sorted(t.value for t in adapter.seed_types))
+            b = breakers.get(name)
+            circuit = b.state.value if b else BreakerState.CLOSED.value
             typer.echo(
-                f"{name:<10} {h.state.value:<11} {h.tool_version or '-':<10} [{seeds}] "
-                f"{h.detail or adapter.description}"
+                f"{name:<10} {h.state.value:<11} {h.tool_version or '-':<10} "
+                f"circuit={circuit:<9} [{seeds}] {h.detail or adapter.description}"
             )
     finally:
         ctx.close()
@@ -406,7 +468,7 @@ def report(
     report_formats = _parse_formats(formats)
     ctx = _context(config)
     try:
-        _export(ctx, scan_id, out, report_formats)
+        _export(ctx, scan_id, out, report_formats, pdf_optional=formats == DEFAULT_FORMATS)
     finally:
         ctx.close()
 
@@ -415,3 +477,110 @@ def report(
 def schema() -> None:
     """Print the JSON Schema of the JSON report."""
     typer.echo(json.dumps(json_schema(), indent=2, sort_keys=True))
+
+
+@app.command()
+def doctor(
+    config: ConfigOption = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Machine-readable output")] = False,
+) -> None:
+    """Check the installation: config, storage, audit log, sandbox, tools, PDF support."""
+    from lynxgaze.doctor import CheckStatus, run_checks
+
+    ctx = _context(config)
+    try:
+        checks = asyncio.run(run_checks(ctx, config))
+    finally:
+        ctx.close()
+    if as_json:
+        typer.echo(json.dumps([c.__dict__ for c in checks], indent=2))
+    else:
+        colors = {
+            CheckStatus.PASS: typer.colors.GREEN,
+            CheckStatus.WARN: typer.colors.YELLOW,
+            CheckStatus.FAIL: typer.colors.RED,
+        }
+        for c in checks:
+            typer.secho(f"{c.status.value:<5}", fg=colors[c.status], nl=False)
+            typer.echo(f" {c.name:<16} {c.detail}")
+    if any(c.status is CheckStatus.FAIL for c in checks):
+        raise typer.Exit(1)
+
+
+def _print_deletion(result: retention.DeletionReport) -> None:
+    verb = "would delete" if result.dry_run else "deleted"
+    typer.echo(
+        f"{verb}: {result.scans} scan(s), {result.tool_runs} tool run(s), "
+        f"{result.findings} finding(s)"
+    )
+    if not result.dry_run:
+        typer.echo(
+            f"removed {result.artifacts_deleted} raw file(s) ({result.bytes_freed} bytes), "
+            f"{result.entities_deleted} entit(ies), {result.report_dirs_deleted} report folder(s); "
+            f"erased personal data from {result.audit_events_redacted} audit event(s)"
+        )
+
+
+@app.command()
+def purge(
+    config: ConfigOption = None,
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Only show what would go")] = False,
+) -> None:
+    """Delete every scan whose retention period has ended."""
+    ctx = _context(config)
+    try:
+        result = retention.purge_expired(
+            ctx.db,
+            ctx.artifacts,
+            ctx.settings.reports_dir,
+            now=utcnow(),
+            actor=ctx.operator,
+            dry_run=dry_run,
+        )
+    finally:
+        ctx.close()
+    _print_deletion(result)
+
+
+@app.command()
+def forget(
+    value: Annotated[str, typer.Argument(help="The username, email, ... to erase")],
+    config: ConfigOption = None,
+    seed_type: Annotated[SeedType | None, typer.Option("--type", "-t")] = None,
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Only show what would go")] = False,
+    yes: Annotated[bool, typer.Option("--yes", help="Do not ask for confirmation")] = False,
+) -> None:
+    """Erase everything stored about VALUE, including every scan that found it.
+
+    Use this for erasure requests. Reports already copied elsewhere are not
+    affected. The audit log keeps a record that an erasure happened, not the value.
+    """
+    try:
+        parsed = normalize(value, seed_type) if seed_type else classify(value).seed
+    except SeedError as exc:
+        raise _fail(f"invalid value: {exc}") from exc
+    ctx = _context(config)
+    try:
+        preview = retention.forget(
+            ctx.db,
+            ctx.artifacts,
+            ctx.settings.reports_dir,
+            parsed,
+            actor=ctx.operator,
+            dry_run=True,
+        )
+        _print_deletion(preview)
+        if dry_run or not preview.scans:
+            if not preview.scans:
+                typer.echo(f"nothing stored about {parsed.type.value} {parsed.value!r}")
+            return
+        if not yes:
+            if not sys.stdin.isatty():
+                raise _fail("not a terminal: re-run with --yes to confirm the erasure")
+            typer.confirm(f"Permanently erase {parsed.type.value} {parsed.value!r}?", abort=True)
+        result = retention.forget(
+            ctx.db, ctx.artifacts, ctx.settings.reports_dir, parsed, actor=ctx.operator
+        )
+    finally:
+        ctx.close()
+    _print_deletion(result)
