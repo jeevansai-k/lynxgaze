@@ -29,7 +29,9 @@ versions may change the database schema (migrations run automatically).
   own process group and kept port 4000. The sandbox now marks every run's
   environment and stops all marked processes when the run ends.
 - A finished tool whose background child kept stdout open no longer looks like a
-  timeout.
+  timeout. On Python 3.14, asyncio's `Process.wait()` only returns once all pipes
+  are closed; the sandbox now detects the tool's exit with a Linux pidfd instead.
+- CI also runs on Python 3.14; the suite passes on 3.12, 3.13 and 3.14.
 
 ## 0.3.0 (2026-12-05) — M3: email and phone seeds, WhatsMyName
 
