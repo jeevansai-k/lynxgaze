@@ -14,6 +14,11 @@ services:
     tty: true
     environment:
       LYNX_OPERATOR: ${LYNX_OPERATOR:-analyst}
+      # Optional API keys, passed through from your shell (never write them here).
+      LYNX_SECRET_SHODAN_API_KEY: ${LYNX_SECRET_SHODAN_API_KEY:-}
+      LYNX_SECRET_CENSYS_API_TOKEN: ${LYNX_SECRET_CENSYS_API_TOKEN:-}
+      LYNX_SECRET_VIRUSTOTAL_API_KEY: ${LYNX_SECRET_VIRUSTOTAL_API_KEY:-}
+      LYNX_SECRET_TINEYE_API_KEY: ${LYNX_SECRET_TINEYE_API_KEY:-}
       # LYNX_CONFIG: /config/lynxgaze.yaml
     volumes:
       - lynx-data:/data
