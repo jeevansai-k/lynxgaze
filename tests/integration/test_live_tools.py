@@ -166,3 +166,34 @@ def test_real_infrastructure_tool(
     (result,) = outcome.tools
     assert result.status in {RunStatus.OK, RunStatus.PARTIAL}, result.error
     assert result.findings >= 1
+
+
+@pytest.mark.parametrize(
+    ("tool", "secret", "seed", "seed_type"),
+    [
+        ("shodan", "SHODAN_API_KEY", "8.8.8.8", SeedType.IP),
+        ("censys", "CENSYS_API_TOKEN", "8.8.8.8", SeedType.IP),
+        ("virustotal", "VIRUSTOTAL_API_KEY", "example.com", SeedType.DOMAIN),
+    ],
+)
+def test_real_api_tool(
+    infra_live_ctx: AppContext, tool: str, secret: str, seed: str, seed_type: SeedType
+) -> None:
+    """Runs only with a real key in LYNX_SECRET_<NAME>; spends one request."""
+    import os
+
+    if not os.environ.get(f"LYNX_SECRET_{secret}"):
+        pytest.skip(f"LYNX_SECRET_{secret} not set")
+    outcome = asyncio.run(
+        Orchestrator(infra_live_ctx).scan(
+            ScanRequest(
+                normalize(seed, seed_type),
+                "live API test on public registry targets",
+                LegalBasis.AUTHORIZED_ENGAGEMENT,
+                tools=(tool,),
+                use_cache=False,
+            )
+        )
+    )
+    (result,) = outcome.tools
+    assert result.status is RunStatus.OK, result.error
