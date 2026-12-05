@@ -156,6 +156,8 @@ class AssessmentStatus(StrEnum):
 
 class RelationshipType(StrEnum):
     HANDLE_FOUND_ON = "handle_found_on"
+    #: An email address appears to be registered on a platform.
+    REGISTERED_ON = "registered_on"
     SHARES_ATTRIBUTE = "shares_attribute"
     LINKS_TO = "links_to"
     MENTIONS_HANDLE = "mentions_handle"

@@ -225,13 +225,19 @@ def purge_expired(
 
 
 def entities_for(session: Session, seed: Seed) -> list[str]:
-    """Entity ids that represent this value (for a username: also its accounts)."""
+    """Entity ids that represent this value, including accounts derived from it."""
     etype = _SEED_ENTITY_TYPE[seed.type]
     key = username_key(seed.value) if seed.type is SeedType.USERNAME else seed.value
     conditions = [(Entity.type == str(etype)) & (Entity.key == key)]
+    account_suffix = None
     if seed.type is SeedType.USERNAME:
+        account_suffix = f"/{key}"
+    elif seed.type is SeedType.EMAIL:
+        account_suffix = f"/email:{seed.value.lower()}"
+    if account_suffix:
         conditions.append(
-            (Entity.type == str(EntityType.ACCOUNT)) & (Entity.key.like(f"%/{_escape(key)}", "\\"))
+            (Entity.type == str(EntityType.ACCOUNT))
+            & (Entity.key.like(f"%{_escape(account_suffix)}", "\\"))
         )
     return list(session.scalars(select(Entity.id).where(or_(*conditions))))
 

@@ -16,7 +16,7 @@ from lynxgaze.cli import app
 from lynxgaze.config import load_settings
 from lynxgaze.storage.db import Database
 
-from ..fakes import fake_maigret, fake_sherlock, write_script
+from ..fakes import fake_holehe, fake_maigret, fake_sherlock, write_script
 
 ROOT = Path(__file__).resolve().parents[2]
 runner = CliRunner()
@@ -28,7 +28,8 @@ def _config(tmp_path: Path, tools_bin: Path, extra: str = "") -> Path:
         f"operator: tester\ndata_dir: {tmp_path / 'data'}\n"
         f"sandbox:\n  tools_bin_dirs: [{tools_bin}]\n"
         f"adapters:\n  sherlock:\n    binary: {tools_bin / 'sherlock'}\n"
-        f"  maigret:\n    binary: {tools_bin / 'maigret'}\n{extra}"
+        f"  maigret:\n    binary: {tools_bin / 'maigret'}\n"
+        f"  holehe:\n    binary: {tools_bin / 'holehe'}\n{extra}"
     )
     return cfg
 
@@ -41,6 +42,7 @@ def _doctor(cfg: Path) -> tuple[int, dict[str, dict[str, str]]]:
 def test_doctor_passes_on_a_healthy_install(tmp_path: Path, tools_bin: Path) -> None:
     fake_sherlock(tools_bin)
     fake_maigret(tools_bin)
+    fake_holehe(tools_bin)
     cfg = _config(tmp_path, tools_bin)
     runner.invoke(app, ["init", "-c", str(cfg), "--accept-terms"])
     code, checks = _doctor(cfg)
@@ -54,6 +56,8 @@ def test_doctor_passes_on_a_healthy_install(tmp_path: Path, tools_bin: Path) -> 
         "retention",
         "tool sherlock",
         "tool maigret",
+        "tool holehe",
+        "tool phoneinfo",
     ):
         assert checks[name]["status"] == "PASS", checks[name]
     assert "0.16.2" in checks["tool sherlock"]["detail"]
@@ -91,6 +95,8 @@ def test_pinned_versions_match_tool_locks() -> None:
     for cls in BUILTIN_ADAPTERS:
         if not issubclass(cls, SubprocessAdapter):
             continue  # libraries and datasets are pinned elsewhere (uv.lock, data.lock)
+        if (ROOT / "tools" / f"{cls.name}.src").exists():
+            continue  # pinned to a git commit; see test_tool_sources_are_commit_pinned
         spec = (ROOT / "tools" / f"{cls.name}.in").read_text().strip()
         version = spec.split("==")[1]
         assert cls.pinned_version == version, cls.name
@@ -179,3 +185,13 @@ def test_default_export_skips_pdf_when_unavailable(
     assert sorted(p.suffix for p in (tmp_path / "o").iterdir()) == [".graphml", ".html", ".json"]
     explicit = runner.invoke(app, [*args[:-2], "-f", "pdf"])
     assert explicit.exit_code != 0
+
+
+def test_tool_sources_are_commit_pinned() -> None:
+    import re
+
+    for src in (ROOT / "tools").glob("*.src"):
+        lines = [ln for ln in src.read_text().splitlines() if ln and not ln.startswith("#")]
+        assert len(lines) == 1
+        assert re.fullmatch(r"git\+https://github\.com/[\w.-]+/[\w.-]+@[0-9a-f]{40}", lines[0])
+        assert lines[0] in (ROOT / "tools" / f"{src.stem}.in").read_text()

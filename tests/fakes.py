@@ -180,3 +180,33 @@ class FakeAdapter(Adapter):
                 adapter=self.name, state=HealthState.UNAVAILABLE, detail="not installed"
             )
         return HealthReport(adapter=self.name, state=HealthState.HEALTHY, tool_version="1.0")
+
+
+HOLEHE_STDOUT = FIXTURES / "holehe" / "test-example-com-14da70f.txt"
+WMN_EXCERPT = FIXTURES / "whatsmyname" / "wmn-excerpt.json"
+
+
+def fake_holehe(bin_dir: Path, mode: str = "ok") -> Path:
+    """A `holehe` that prints its --help banner and replays recorded output."""
+    return write_script(
+        bin_dir / "holehe",
+        f"""
+        import subprocess, sys
+        args = sys.argv[1:]
+        if args == ["--help"]:
+            print("usage: holehe [-h] EMAIL"); print(); print("holehe v1.61"); sys.exit(0)
+        mode = {mode!r}
+        unsafe = "-C" in args or "--csv" in args
+        if unsafe or "--no-password-recovery" not in args:
+            print("unsafe flags", file=sys.stderr); sys.exit(9)
+        if mode == "selfupdate":
+            # What Holehe does when PyPI has a newer release.
+            code = subprocess.call(["pip3", "install", "--upgrade", "holehe"])
+            print("Holehe has just been updated, you can restart it.")
+            print(f"pip-exit={{code}}", file=sys.stderr)
+            sys.exit(0)
+        if mode == "crash":
+            print("Traceback: httpx.ConnectError", file=sys.stderr); sys.exit(1)
+        print(open({str(HOLEHE_STDOUT)!r}).read(), end="")
+        """,
+    )

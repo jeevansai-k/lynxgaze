@@ -5,6 +5,7 @@ from __future__ import annotations
 from importlib.metadata import entry_points
 
 from lynxgaze.adapters.base import Adapter
+from lynxgaze.adapters.holehe import HoleheAdapter
 from lynxgaze.adapters.maigret import MaigretAdapter
 from lynxgaze.adapters.phoneinfo import PhoneInfoAdapter
 from lynxgaze.adapters.sherlock import SherlockAdapter
@@ -18,6 +19,7 @@ ENTRY_POINT_GROUP = "lynxgaze.adapters"
 BUILTIN_ADAPTERS: tuple[type[Adapter], ...] = (
     SherlockAdapter,
     MaigretAdapter,
+    HoleheAdapter,
     PhoneInfoAdapter,
 )
 

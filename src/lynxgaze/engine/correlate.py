@@ -90,7 +90,12 @@ def correlate(
         ref = EntityRef(etype, key, displays[(etype, key)])
         assessments[ref] = result
         if etype is EntityType.ACCOUNT:
-            edges.append(Edge(seed, ref, RelationshipType.HANDLE_FOUND_ON, result.score))
+            link = (
+                RelationshipType.REGISTERED_ON
+                if seed.type is EntityType.EMAIL
+                else RelationshipType.HANDLE_FOUND_ON
+            )
+            edges.append(Edge(seed, ref, link, result.score))
         for f in items:
             if f.polarity is not Polarity.POSITIVE:
                 continue

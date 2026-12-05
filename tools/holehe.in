@@ -1,0 +1,3 @@
+holehe @ git+https://github.com/megadose/holehe@14da70f588538936b20d238783c5e28a0772a2b3
+# Undeclared upstream dependency: holehe/modules/social_media/facebook.py (2024-07) imports requests.
+requests

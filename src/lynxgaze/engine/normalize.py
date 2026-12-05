@@ -60,6 +60,15 @@ def account_display(platform: str, username: str) -> str:
     return f"{username} @ {platform.lower()}"
 
 
+def email_account_key(platform: str, email: str) -> str:
+    """Account known only by the email it was registered with (handle unknown)."""
+    return f"{platform.lower()}/email:{email.lower()}"
+
+
+def email_account_display(platform: str, email: str) -> str:
+    return f"{email.lower()} @ {platform.lower()}"
+
+
 def username_key(username: str) -> str:
     return username.casefold()
 
