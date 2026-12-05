@@ -23,6 +23,11 @@ cache_ttl_hours: 24
 # Maximum number of tools running at the same time within one scan.
 max_parallel_adapters: 4
 
+# Results on adult, dating, health, religious and political platforms are never
+# collected or stored (built in, cannot be switched off). Add more platforms
+# (registrable domains) here.
+withheld_platforms: []
+
 log:
   level: INFO        # DEBUG | INFO | WARNING | ERROR
   format: console    # console | json
@@ -76,3 +81,18 @@ adapters:
       site_timeout: 20
       max_connections: 50
       retries: 1
+  whatsmyname:             # archived dataset (frozen 2026-11-09); off by default
+    enabled: false
+    timeout_seconds: 600
+    options:
+      site_timeout: 15
+      max_concurrency: 20
+      # user_agent: "..."  # default: a common browser user agent
+      # sites: [Bandcamp]  # only check these site names
+  holehe:                  # email seeds; always runs with --no-password-recovery
+    enabled: true
+    timeout_seconds: 300
+    options:
+      site_timeout: 10
+  phoneinfo:               # phone seeds; offline numbering-plan facts only
+    enabled: true

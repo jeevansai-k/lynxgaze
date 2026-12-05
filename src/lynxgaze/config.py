@@ -136,6 +136,12 @@ def _default_adapters() -> dict[str, AdapterSettings]:
             timeout_seconds=600,
             options={"top_sites": 500, "site_timeout": 20, "max_connections": 50, "retries": 1},
         ),
+        # Archived, frozen dataset: off unless an operator turns it on.
+        "whatsmyname": AdapterSettings(
+            enabled=False,
+            timeout_seconds=600,
+            options={"site_timeout": 15, "max_concurrency": 20},
+        ),
         "holehe": AdapterSettings(timeout_seconds=300, options={"site_timeout": 10}),
         "phoneinfo": AdapterSettings(timeout_seconds=30, retries=0),
     }

@@ -39,7 +39,15 @@ def test_partial_adapter_config_keeps_the_other_defaults(tmp_path: Path) -> None
     s = load_settings(cfg)
     assert s.adapter("sherlock").timeout_seconds == 50
     assert s.adapter("sherlock").options["site_timeout"] == 20  # default option kept
+    assert s.adapter("whatsmyname").enabled is False  # off-by-default survives
     assert s.adapter("maigret").options["top_sites"] == 500
+
+
+def test_adapter_can_be_enabled_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LYNX_ADAPTERS__WHATSMYNAME__ENABLED", "true")
+    s = load_settings()
+    assert s.adapter("whatsmyname").enabled is True
+    assert s.adapter("whatsmyname").options["max_concurrency"] == 20
 
 
 def test_explicit_missing_config_is_an_error(tmp_path: Path) -> None:

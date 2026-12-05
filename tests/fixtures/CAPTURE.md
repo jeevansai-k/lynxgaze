@@ -12,3 +12,8 @@ test the parsers offline. The username is an organization's public handle.
 Websites change, so a live run today will differ. When a tool version is
 upgraded, capture new files under the new version's name and keep the old ones.
 
+`whatsmyname/wmn-excerpt.json` is an excerpt (8 unmodified site entries, with
+the full licence, author list and categories) of `wmn-data.json` at WhatsMyName commit `abcb19d`
+(2026-11-09). It is licensed CC BY-SA 4.0 by Micah Hoffman and the WhatsMyName
+contributors (https://github.com/WebBreacher/WhatsMyName); it is not covered by
+Lynx Gaze's Apache-2.0 licence.

@@ -45,6 +45,7 @@ from lynxgaze.domain import (
 from lynxgaze.engine.breaker import CircuitBreaker
 from lynxgaze.engine.correlate import EntityRef, FindingRecord, correlate
 from lynxgaze.engine.normalize import username_key
+from lynxgaze.engine.ratelimit import HostRateLimiter
 from lynxgaze.engine.retry import backoff_delay
 from lynxgaze.guardrails import consent, policy
 from lynxgaze.guardrails.audit import append_event
@@ -115,6 +116,7 @@ class Orchestrator:
         self.engine_timeout_margin = ENGINE_TIMEOUT_MARGIN
         self.breaker = CircuitBreaker(app.db, app.settings.circuit_breaker)
         self.sensitive = SensitivePolicy(app.settings.withheld_platforms)
+        self.rate_limiter = HostRateLimiter(app.settings.rate_limit)
         # One limit per tool for the whole process, shared by concurrent scans.
         self._slots = {
             name: asyncio.Semaphore(a.settings.max_concurrent_runs)
@@ -385,6 +387,7 @@ class Orchestrator:
             timeout=settings.timeout_seconds,
             options=adapter.options,
             policy=self.sensitive,
+            rate_limiter=self.rate_limiter,
         )
         limit = settings.timeout_seconds + self.app.settings.sandbox.kill_grace_seconds
         try:

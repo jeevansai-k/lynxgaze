@@ -9,6 +9,7 @@ from lynxgaze.adapters.holehe import HoleheAdapter
 from lynxgaze.adapters.maigret import MaigretAdapter
 from lynxgaze.adapters.phoneinfo import PhoneInfoAdapter
 from lynxgaze.adapters.sherlock import SherlockAdapter
+from lynxgaze.adapters.whatsmyname import WhatsMyNameAdapter
 from lynxgaze.config import Settings
 from lynxgaze.log import get_logger
 from lynxgaze.sandbox import Sandbox
@@ -19,6 +20,7 @@ ENTRY_POINT_GROUP = "lynxgaze.adapters"
 BUILTIN_ADAPTERS: tuple[type[Adapter], ...] = (
     SherlockAdapter,
     MaigretAdapter,
+    WhatsMyNameAdapter,
     HoleheAdapter,
     PhoneInfoAdapter,
 )

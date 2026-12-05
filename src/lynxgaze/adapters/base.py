@@ -25,6 +25,7 @@ from lynxgaze.domain import (
     Seed,
     SeedType,
 )
+from lynxgaze.engine.ratelimit import HostRateLimiter
 from lynxgaze.guardrails.sensitive import SensitivePolicy
 from lynxgaze.log import redact_text
 from lynxgaze.sandbox import ProcessResult, Sandbox
@@ -43,6 +44,8 @@ class RunContext:
     timeout: float
     options: dict[str, Any] = field(default_factory=dict)
     policy: SensitivePolicy = field(default_factory=SensitivePolicy)
+    #: Shared per-host limiter for adapters that send HTTP requests themselves.
+    rate_limiter: HostRateLimiter | None = None
     stored: list[RawArtifact] = field(default_factory=list)
     #: Output lines dropped because they named a withheld (sensitive) platform.
     withheld_lines: int = 0
