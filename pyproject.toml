@@ -60,7 +60,8 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "S", "BLE", "C4", "SIM", "RUF", "PTH", "ASYNC", "N"]
 ignore = [
-    "S603", # subprocess without shell: argv-only execution is our sandbox design, reviewed in sandbox.py
+    "S603",     # subprocess without shell: argv-only execution is our sandbox design, reviewed in sandbox.py
+    "ASYNC109", # timeouts are passed down on purpose: the sandbox must kill the process group itself
 ]
 
 [tool.ruff.lint.per-file-ignores]
