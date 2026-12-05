@@ -1,0 +1,563 @@
+{
+  "$defs": {
+    "ArtifactOut": {
+      "properties": {
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "sha256",
+        "size",
+        "media_type"
+      ],
+      "title": "ArtifactOut",
+      "type": "object"
+    },
+    "EntityOut": {
+      "properties": {
+        "contradicted_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Contradicted By",
+          "type": "array"
+        },
+        "display": {
+          "title": "Display",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "key",
+        "display"
+      ],
+      "title": "EntityOut",
+      "type": "object"
+    },
+    "FindingOut": {
+      "properties": {
+        "adapter": {
+          "title": "Adapter",
+          "type": "string"
+        },
+        "artifact_locator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Artifact Locator"
+        },
+        "artifact_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Artifact Sha256"
+        },
+        "attributes": {
+          "additionalProperties": true,
+          "title": "Attributes",
+          "type": "object"
+        },
+        "confidence": {
+          "title": "Confidence",
+          "type": "number"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "polarity": {
+          "title": "Polarity",
+          "type": "string"
+        },
+        "tool_run_id": {
+          "title": "Tool Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "tool_run_id",
+        "adapter",
+        "entity_id",
+        "kind",
+        "polarity",
+        "confidence",
+        "observed_at",
+        "attributes",
+        "artifact_sha256",
+        "artifact_locator"
+      ],
+      "title": "FindingOut",
+      "type": "object"
+    },
+    "Generator": {
+      "properties": {
+        "name": {
+          "default": "lynxgaze",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "default": "0.1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "title": "Generator",
+      "type": "object"
+    },
+    "RelationshipOut": {
+      "properties": {
+        "attributes": {
+          "additionalProperties": true,
+          "title": "Attributes",
+          "type": "object"
+        },
+        "confidence": {
+          "title": "Confidence",
+          "type": "number"
+        },
+        "dst": {
+          "title": "Dst",
+          "type": "string"
+        },
+        "src": {
+          "title": "Src",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "src",
+        "dst",
+        "type",
+        "confidence",
+        "attributes"
+      ],
+      "title": "RelationshipOut",
+      "type": "object"
+    },
+    "ScanOut": {
+      "properties": {
+        "consent_version": {
+          "title": "Consent Version",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "legal_basis": {
+          "title": "Legal Basis",
+          "type": "string"
+        },
+        "operator": {
+          "title": "Operator",
+          "type": "string"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        },
+        "refusal_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Refusal Reason"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scope"
+        },
+        "seed": {
+          "$ref": "#/$defs/SeedOut"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "seed",
+        "status",
+        "operator",
+        "purpose",
+        "legal_basis",
+        "scope",
+        "consent_version",
+        "refusal_reason",
+        "created_at",
+        "finished_at",
+        "expires_at"
+      ],
+      "title": "ScanOut",
+      "type": "object"
+    },
+    "SeedOut": {
+      "properties": {
+        "raw": {
+          "title": "Raw",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "raw",
+        "type",
+        "value"
+      ],
+      "title": "SeedOut",
+      "type": "object"
+    },
+    "Summary": {
+      "properties": {
+        "entities_by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Entities By Status",
+          "type": "object"
+        },
+        "findings_total": {
+          "title": "Findings Total",
+          "type": "integer"
+        },
+        "tools_by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Tools By Status",
+          "type": "object"
+        }
+      },
+      "required": [
+        "entities_by_status",
+        "tools_by_status",
+        "findings_total"
+      ],
+      "title": "Summary",
+      "type": "object"
+    },
+    "ToolRunOut": {
+      "properties": {
+        "adapter": {
+          "title": "Adapter",
+          "type": "string"
+        },
+        "artifacts": {
+          "items": {
+            "$ref": "#/$defs/ArtifactOut"
+          },
+          "title": "Artifacts",
+          "type": "array"
+        },
+        "cache_hit": {
+          "title": "Cache Hit",
+          "type": "boolean"
+        },
+        "cached_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cached From"
+        },
+        "command": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Command",
+          "type": "array"
+        },
+        "duration_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration S"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exit Code"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "stats": {
+          "additionalProperties": true,
+          "title": "Stats",
+          "type": "object"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "tool_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tool Version"
+        }
+      },
+      "required": [
+        "id",
+        "adapter",
+        "tool_version",
+        "status",
+        "error",
+        "command",
+        "exit_code",
+        "stats",
+        "started_at",
+        "finished_at",
+        "duration_s",
+        "cache_hit",
+        "cached_from",
+        "artifacts"
+      ],
+      "title": "ToolRunOut",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "disclaimer": {
+      "default": "Results are leads, not facts. They come from automated tools that check public websites and are often wrong. 'unverified' means one tool reported it; 'corroborated' means two or more tools agree; 'contested' means tools disagree. A matching username on two sites does not show that the same person owns both. Verify before acting, and use this data only for the recorded lawful purpose.",
+      "title": "Disclaimer",
+      "type": "string"
+    },
+    "entities": {
+      "items": {
+        "$ref": "#/$defs/EntityOut"
+      },
+      "title": "Entities",
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/FindingOut"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "generator": {
+      "$ref": "#/$defs/Generator"
+    },
+    "relationships": {
+      "items": {
+        "$ref": "#/$defs/RelationshipOut"
+      },
+      "title": "Relationships",
+      "type": "array"
+    },
+    "scan": {
+      "$ref": "#/$defs/ScanOut"
+    },
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "summary": {
+      "$ref": "#/$defs/Summary"
+    },
+    "tool_runs": {
+      "items": {
+        "$ref": "#/$defs/ToolRunOut"
+      },
+      "title": "Tool Runs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "scan",
+    "summary",
+    "tool_runs",
+    "entities",
+    "findings",
+    "relationships"
+  ],
+  "title": "Report",
+  "type": "object"
+}

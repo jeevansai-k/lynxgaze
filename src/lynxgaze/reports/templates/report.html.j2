@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lynx Gaze report: {{ r.scan.seed.type }} {{ r.scan.seed.value }}</title>
+<style>
+  :root { --fg:#1d232a; --muted:#5b6670; --line:#d9dee3; --bg:#ffffff; --panel:#f5f7f9;
+          --ok:#1f7a3f; --warn:#9a5b00; --bad:#b3261e; --info:#2456a6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6e9ec; --muted:#9aa5af; --line:#2c343c; --bg:#11161b; --panel:#182027;
+            --ok:#5cc08a; --warn:#e0a54a; --bad:#f08080; --info:#7fa8ef; } }
+  body { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg);
+         background: var(--bg); margin: 0 auto; max-width: 1100px; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 28px 0 8px; }
+  .muted { color: var(--muted); }
+  .notice { background: var(--panel); border-left: 4px solid var(--warn); padding: 10px 14px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; border: 1px solid currentColor; }
+  .s-corroborated, .s-ok { color: var(--ok); } .s-unverified, .s-partial, .s-skipped { color: var(--warn); }
+  .s-contested, .s-failed, .s-timeout { color: var(--bad); } .s-completed { color: var(--ok); }
+  .s-completed_degraded { color: var(--warn); } .s-refused { color: var(--bad); }
+  dl.meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 0; }
+  dl.meta dt { color: var(--muted); } dl.meta dd { margin: 0; }
+  details { margin: 4px 0; } summary { cursor: pointer; }
+  code, pre { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background: var(--panel); padding: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+  a { color: var(--info); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lynx Gaze report</h1>
+  <div class="muted">{{ r.scan.seed.type }}: <strong>{{ r.scan.seed.value }}</strong> · scan {{ r.scan.id }} ·
+    generated {{ r.generated_at.strftime("%Y-%m-%d %H:%M UTC") }} by {{ r.generator.name }} {{ r.generator.version }}</div>
+</header>
+
+<p class="notice">{{ r.disclaimer }}</p>
+
+<h2>Scan</h2>
+<dl class="meta">
+  <dt>Status</dt><dd><span class="badge s-{{ r.scan.status }}">{{ r.scan.status }}</span>
+    {% if r.scan.refusal_reason %}<span class="muted">{{ r.scan.refusal_reason }}</span>{% endif %}</dd>
+  <dt>Operator</dt><dd>{{ r.scan.operator }}</dd>
+  <dt>Purpose</dt><dd>{{ r.scan.purpose }}</dd>
+  <dt>Legal basis</dt><dd>{{ r.scan.legal_basis }}</dd>
+  <dt>Scope</dt><dd>{{ r.scan.scope or "not applicable" }}</dd>
+  <dt>Started</dt><dd>{{ r.scan.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") }}</dd>
+  <dt>Data expires</dt><dd>{{ r.scan.expires_at.strftime("%Y-%m-%d") }}</dd>
+</dl>
+
+<h2>Tools</h2>
+<table>
+  <thead><tr><th>Tool</th><th>Version</th><th>Status</th><th class="num">Duration</th><th>Notes</th></tr></thead>
+  <tbody>
+  {% for t in r.tool_runs %}
+    <tr>
+      <td>{{ t.adapter }}</td>
+      <td>{{ t.tool_version or "?" }}</td>
+      <td><span class="badge s-{{ t.status }}">{{ t.status }}</span>{% if t.cache_hit %} <span class="muted">(cached)</span>{% endif %}</td>
+      <td class="num">{{ "%.1f s"|format(t.duration_s) if t.duration_s is not none else "" }}</td>
+      <td>{% if t.error %}<code>{{ t.error }}</code>{% endif %}
+        {% if t.stats %}<details><summary class="muted">counters</summary><pre>{{ t.stats|tojson(indent=2) }}</pre></details>{% endif %}
+        <details><summary class="muted">command and raw output</summary>
+          <pre>{{ t.command|join(" ") }}</pre>
+          {% for a in t.artifacts %}<div><code>{{ a.name }}</code> sha256 <code>{{ a.sha256 }}</code> ({{ a.size }} bytes)</div>{% endfor %}
+        </details>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No tool ran for this seed type.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Results ({{ r.summary.entities_by_status|dictsort|map("join", ": ")|join(", ") or "none" }})</h2>
+<table>
+  <thead><tr><th>Entity</th><th>Status</th><th class="num">Score</th><th>Sources</th><th>Evidence</th></tr></thead>
+  <tbody>
+  {% for e in r.entities if e.status %}
+    <tr>
+      <td>{{ e.display }}<div class="muted">{{ e.type }}</div></td>
+      <td><span class="badge s-{{ e.status }}">{{ e.status }}</span>
+        {% if e.contradicted_by %}<div class="muted">not found by: {{ e.contradicted_by|join(", ") }}</div>{% endif %}</td>
+      <td class="num">{{ "%.2f"|format(e.score) }}</td>
+      <td>{{ e.sources|join(", ") }}</td>
+      <td>
+      {% for f in findings_by_entity.get(e.id, []) %}
+        <details><summary>{{ f.adapter }}: {{ f.polarity }}{% if f.kind != "account_presence" %} ({{ f.kind }}){% endif %}</summary>
+          {% set url = f.attributes.get("url", "") %}
+          {% if url|is_web_url %}<div><a href="{{ url }}" rel="noopener noreferrer nofollow" target="_blank">{{ url }}</a></div>
+          {% elif url %}<div><code>{{ url }}</code></div>{% endif %}
+          <div class="muted">evidence: <code>{{ f.artifact_sha256 or "-" }}</code> {{ f.artifact_locator or "" }}</div>
+          {% if f.attributes.get("profile") %}<pre>{{ f.attributes["profile"]|tojson(indent=2) }}</pre>{% endif %}
+        </details>
+      {% endfor %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No results.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if r.relationships %}
+<h2>Relationships</h2>
+<table>
+  <thead><tr><th>From</th><th>Relationship</th><th>To</th><th class="num">Confidence</th></tr></thead>
+  <tbody>
+  {% for rel in r.relationships|sort(attribute="type") %}
+    <tr>
+      <td>{{ entities[rel.src].display if rel.src in entities else rel.src }}</td>
+      <td>{{ rel.type }}{% if rel.attributes.get("attribute") %} <span class="muted">({{ rel.attributes["attribute"] }})</span>{% endif %}</td>
+      <td>{{ entities[rel.dst].display if rel.dst in entities else rel.dst }}</td>
+      <td class="num">{{ "%.2f"|format(rel.confidence) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<footer class="muted" style="margin-top:32px">Raw tool output is stored by sha256 in the Lynx Gaze data directory. Report schema {{ r.schema_version }}.</footer>
+</body>
+</html>
