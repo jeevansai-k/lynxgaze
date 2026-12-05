@@ -11,13 +11,22 @@ at the versions pinned, with hashes, in `tools/<name>.txt`.
 | Maigret | 0.6.7 | MIT | https://github.com/soxoj/maigret |
 | Holehe | 1.61 at commit `14da70f588538936b20d238783c5e28a0772a2b3` | **GPL-3.0** | https://github.com/megadose/holehe (exact source: that commit) |
 
+| OWASP Amass | 5.1.3 (release binary, sha256 in `tools/binaries.lock`) | Apache-2.0 | https://github.com/owasp-amass/amass |
+| theHarvester | 5.0.0 at commit `68795778ae45529921457023e94c5cc3238abfdf` | **GPL-2.0-only** | https://github.com/laramies/theHarvester (exact source: that commit) |
+
+theHarvester runs in its own virtualenv on a uv-managed CPython 3.14
+(python-build-standalone, PSF-2.0 and bundled licences), installed under
+`/opt/lynx-tools/python`. Lynx Gaze never imports theHarvester. As with Holehe,
+an image that contains it must be distributed with its licence and
+corresponding source (the commit above) or a written offer for it. The Amass
+licence is installed at `/opt/lynx-tools/licenses/amass/LICENSE`.
+
 Holehe runs in its own virtualenv, together with `requests` (Apache-2.0), which
 its 2024 Facebook module imports without declaring it. Lynx Gaze never imports
 Holehe. An image containing Holehe must be distributed with Holehe's licence
 and its corresponding source (the commit above) or a written offer for it.
 
-Tools planned for later milestones include theHarvester (GPL-2.0-only) and
-ExifTool (Perl Artistic or GPL).
+Tools planned for later milestones include ExifTool (Perl Artistic or GPL).
 
 ## Data
 

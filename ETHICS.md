@@ -20,6 +20,15 @@ below are part of the product, not optional extras.
   platforms where they can, and every remaining result is filtered out before
   anything is stored, including raw tool output. The list is built in and can
   only be extended (`withheld_platforms`).
+* Send traffic to a target's hosts. Domain and IP scans are passive: Amass runs
+  without `-active` and with `-rigid` (it stays inside the domain), theHarvester
+  only uses passive sources that need no key and return no personal data (no
+  breach, people or employee-email sources; no brute force, takeover checks,
+  screenshots or probing), and DNS/RDAP queries concern the seed itself.
+  Discovered hosts are recorded, never contacted.
+* Keep domain or network contact details. RDAP registrant, admin, technical and
+  abuse contact cards are dropped before storage; only the registrar or the
+  network's organization is kept.
 * Look up who owns a phone number. Phone seeds get offline numbering-plan facts
   only.
 * Access private accounts or non-public systems.

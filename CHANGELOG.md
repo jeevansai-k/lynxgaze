@@ -3,6 +3,34 @@
 All notable changes. Versions follow semantic versioning; before 1.0, minor
 versions may change the database schema (migrations run automatically).
 
+## 0.4.0 (2026-12-05) — M4: domain and IP seeds
+
+### Added
+- Amass adapter (v5.1.3, Apache-2.0): passive `enum -rigid`; results read from
+  its asset database (its `subs` command printed only the apex); session log and
+  a JSON export kept as evidence.
+- theHarvester adapter (commit 6879577, GPL-2.0-only, own Python 3.14 runtime):
+  a hardcoded allowlist of passive, keyless sources that return only
+  infrastructure data; any other configured source refuses the run; results
+  parsed from JSONL with per-source provenance; proxy support via its own
+  `proxies.yaml`.
+- `dnsrecords` adapter: A/AAAA/NS/MX/CAA/SOA/TXT and DMARC for the seed domain,
+  PTR for IPs.
+- `rdap` adapter: registrar, dates, status, DNSSEC and network blocks via IANA's
+  bootstrap; contact cards dropped before storage.
+- Entity types `asn`, `netblock`; relationships such as `has_subdomain`,
+  `resolves_to`, `uses_nameserver`, `mail_handled_by`, `in_netblock`,
+  `registered_with`; adapters can declare typed relations.
+- Installer: prebuilt binaries pinned by sha256 per architecture
+  (`tools/binaries.lock`) and per-tool Python versions (`tools/<name>.python`).
+
+### Fixed
+- Tool processes that daemonize could outlive a run: Amass's engine moved to its
+  own process group and kept port 4000. The sandbox now marks every run's
+  environment and stops all marked processes when the run ends.
+- A finished tool whose background child kept stdout open no longer looks like a
+  timeout.
+
 ## 0.3.0 (2026-12-05) — M3: email and phone seeds, WhatsMyName
 
 ### Added

@@ -87,6 +87,12 @@ shared rate-limited HTTP client).
 
 Use the helpers in `lynxgaze.engine.normalize` so that the same thing found by
 two tools gets the same key, for example `account_key(platform_of(url), user)`.
+Infrastructure adapters state graph edges explicitly in
+`attributes["relations"]`, built with `lynxgaze.adapters.infra.relation(...)`,
+e.g. hostname `resolves_to` IP. The correlator turns each into an edge from the
+finding's entity to the target entity, and links the seed to discovered assets
+by type (a domain `has_subdomain` hostnames).
+
 Profile data that may link accounts goes in `attributes["signals"]` as lists
 under `links`, `names`, `hashes` or `handles`; the correlator uses them, and
 never starts a scan from them.

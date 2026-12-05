@@ -19,6 +19,7 @@ return. The main threats and controls:
 | Deleted data lingering on disk | SQLite runs with `secure_delete` and the write-ahead log is checkpointed after purges and erasures |
 | Secret leakage | Secrets come only from `LYNX_SECRET_*` environment variables, are never written to config, and are redacted from logs and stored command lines |
 | Tampering with history | Hash-chained audit log (`lynx audit verify`) |
+| A tool leaving processes behind | Each run's environment carries a unique marker; when the tool exits, its process group and every process still carrying the marker are stopped (Amass's engine daemonizes and would otherwise keep running and listening on 127.0.0.1:4000) |
 | A tool updating itself | Tools run with a `pip` shim first on their PATH that refuses installs (Holehe tries to `pip install --upgrade` itself when PyPI has a newer release); the attempt is reported as a failure |
 | Supply chain | Python dependencies are pinned in `uv.lock`; each tool and all of its dependencies are pinned with hashes in `tools/<name>.txt`; upstream self-update features are disabled; base images are pinned by digest |
 

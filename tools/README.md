@@ -29,3 +29,18 @@ The installer installs the hashed dependencies first, then the commit with
 
 `tools/data.lock` lists data files (name, sha256, URL). The installer downloads
 each into `<PREFIX>/data` and refuses a file whose sha256 differs.
+
+## Prebuilt binaries
+
+`tools/binaries.lock` lists binaries by name, CPU architecture (`uname -m`),
+sha256 (from the project's published checksum file), archive member and URL.
+The installer downloads the archive for the current architecture, refuses a
+checksum mismatch, and installs the member as `<PREFIX>/bin/<name>`. Amass is
+installed this way.
+
+## Per-tool Python versions
+
+If `tools/<name>.python` exists (e.g. `3.14` for theHarvester), the tool's
+virtualenv uses that version, installed by uv under `<PREFIX>/python`, so the
+Docker image carries it. Lock such a tool with the same version:
+`uv pip compile --python-version 3.14 ...`.

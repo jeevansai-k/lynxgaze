@@ -1,14 +1,14 @@
 # Lynx Gaze
 
 Lynx Gaze is an open-source OSINT workspace. You give it one seed (a username,
-email address or phone number today; domain, IP and image seeds are planned) and
-it runs every
+email address, phone number, domain or IP address today; image seeds are
+planned) and it runs every
 relevant open-source tool in parallel, merges their results into one entity
 graph, scores how much the tools agree, and writes one report. Guardrails are
 built in: terms acceptance, a recorded purpose for every scan, authorized
 scopes, a tamper-evident audit log and a retention limit.
 
-**Status: milestone M3 (0.3.0).** The plan,
+**Status: milestone M4 (0.4.0).** The plan,
 the verified tool inventory and the roadmap are in [docs/PLAN.md](docs/PLAN.md).
 Read [ETHICS.md](ETHICS.md) before use.
 
@@ -39,7 +39,7 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
-scripts/install-tools.sh /opt/lynx-tools        # pinned Sherlock, Maigret, Holehe + WhatsMyName data (needs write access)
+scripts/install-tools.sh /opt/lynx-tools        # all pinned tools and data (needs write access)
 uv run lynx init
 uv run lynx tools                               # health of every tool
 uv run lynx scan mozilla -p "Brand presence check for our org" -l own_assets
@@ -55,7 +55,9 @@ To install the tools somewhere else, pass another prefix and set
 | username | Sherlock, Maigret, WhatsMyName (off by default) | WhatsMyName's dataset was archived on 2026-11-09; enable it with `adapters.whatsmyname.enabled: true` or `LYNX_ADAPTERS__WHATSMYNAME__ENABLED=true` |
 | email | Holehe | Always with `--no-password-recovery`; its positives are weak evidence |
 | phone | phoneinfo | Offline numbering-plan facts only (region, line type, original carrier, time zones); no reverse lookup |
-| domain, IP, URL, image, name | none yet | Classified, policy-checked and audited; domain/IP arrive in M4 |
+| domain | Amass, theHarvester, dnsrecords, rdap | Must be inside an active scope. Passive only: Amass `-rigid`, theHarvester restricted to passive keyless infrastructure sources; discovered hosts are never contacted |
+| IP | dnsrecords (PTR), rdap | Must be inside an active scope (CIDR) |
+| URL, image, name | none yet | Classified, policy-checked and audited |
 
 Results on adult, dating, health, religious and political platforms are never
 collected or stored, by any tool (see [ETHICS.md](ETHICS.md)).
@@ -163,9 +165,21 @@ The offline tests drive the real adapters with fake tool binaries that replay
 recorded output (`tests/fixtures/`), including crashes, hangs and changed
 output formats.
 
-## Known limitations (M3)
+## Known limitations (M4)
 
-* Domain, IP, URL, image and name seeds run no tools yet.
+* URL, image and name seeds run no tools yet.
+* Discovered hosts and IPs are not scanned further: one level of in-scope
+  follow-up for infrastructure seeds (planned in docs/PLAN.md) is not built yet.
+* Amass's collection engine listens on 127.0.0.1:4000, so only one Amass run can
+  happen per machine at a time; two Lynx Gaze processes scanning domains at once
+  would clash. Within one process, runs are serialized.
+* theHarvester's certificate-transparency sources return everything ever issued
+  under a domain; for busy domains that is thousands of names, most
+  `unverified`. Names confirmed by Amass's DNS resolution are `corroborated`.
+* In the development sandbox, DNS answers other than A/AAAA were filtered, so
+  NS/MX/TXT/CAA/SOA/PTR handling was verified with mocked answers only.
+* PDF reports of large domain scans are long; use the JSON or GraphML export
+  for analysis.
 * Holehe is unmaintained (last commit 2024-09). On a reserved address that nobody
   owns it reported 11 sites as "used", so its results are low-confidence and
   stay `unverified` unless another tool agrees. It also contacts PyPI on every
@@ -191,7 +205,8 @@ output formats.
   GitHub at start-up; it has no flag to disable that.
 * Results depend on the network you scan from: many sites block automated
   requests, which Lynx Gaze reports as inconclusive.
-* The Docker image (about 1 GB) was built and tested on linux/amd64 only.
+* The Docker image (about 1.6 GB: two Python runtimes with the tools' virtualenvs,
+  Amass, PDF libraries) was built and tested on linux/amd64 only.
 
 ## Licence
 

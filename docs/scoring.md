@@ -18,6 +18,14 @@ labelled set of recorded results; until then, treat the score as a ranking aid.
 | WhatsMyName | "found" (frozen detections) | 0.40 |
 | Holehe | "email used" (false positives seen on a reserved address) | 0.35 |
 | phoneinfo | valid number (offline numbering plan) / invalid | 0.90 / 0.30 |
+| Amass | name resolved by Amass's DNS checks / seen only in a source | 0.80 / 0.50 |
+| theHarvester | hostname, by number of its sources (1 → 0.4, +0.1 each, max 0.7); URL, ASN | 0.40–0.70; 0.40 |
+| theHarvester | IP reported for the domain (often reverse-IP data, shared hosting) | 0.30 |
+| dnsrecords, rdap | live DNS answer; registry data | 0.95 |
+
+Methodologies (for the same-method discount): `username-probe` (Sherlock,
+Maigret, WhatsMyName), `resolved-enumeration` (Amass), `passive-aggregation`
+(theHarvester), `dns`, `rdap`, `email-registration-probe`, `numbering-plan`.
 | any | absent / inconclusive | 0.00 |
 
 ## Combining findings
