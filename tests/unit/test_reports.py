@@ -2,15 +2,12 @@ from __future__ import annotations
 
 import io
 import json
-from collections.abc import Iterator
 from pathlib import Path
 
 import jsonschema
 import networkx as nx
-import pytest
 
 from lynxgaze.classify import normalize
-from lynxgaze.config import Settings
 from lynxgaze.context import AppContext
 from lynxgaze.domain import EntityType, Finding, FindingKind, LegalBasis, Polarity, SeedType
 from lynxgaze.engine.orchestrator import Orchestrator, ScanRequest
@@ -19,35 +16,9 @@ from lynxgaze.reports.model import Report, build_report, json_schema
 from lynxgaze.reports.render import ReportFormat, to_graphml, to_html, to_json, write_reports
 from lynxgaze.storage import repo
 
-from ..fakes import FakeAdapter, account_finding, fake_maigret, fake_sherlock
+from ..fakes import FakeAdapter, account_finding
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-@pytest.fixture
-def report(offline_settings: Settings, tools_bin: Path) -> Iterator[Report]:
-    fake_sherlock(tools_bin)
-    fake_maigret(tools_bin)
-    ctx = AppContext.create(offline_settings)
-    consent.accept(ctx.db, ctx.operator)
-    try:
-        import asyncio
-
-        outcome = asyncio.run(
-            Orchestrator(ctx).scan(
-                ScanRequest(
-                    normalize("mozilla", SeedType.USERNAME),
-                    "report rendering test",
-                    LegalBasis.OTHER,
-                )
-            )
-        )
-        with ctx.db.session() as s:
-            scan = repo.get_scan(s, outcome.scan_id)
-            assert scan is not None
-            yield build_report(s, scan)
-    finally:
-        ctx.close()
 
 
 def test_published_schema_is_current() -> None:
@@ -77,7 +48,7 @@ def test_graphml_round_trips(report: Report) -> None:
 
 def test_write_reports(report: Report, tmp_path: Path) -> None:
     paths = write_reports(report, tmp_path / "out", list(ReportFormat))
-    assert sorted(p.suffix for p in paths) == [".graphml", ".html", ".json"]
+    assert sorted(p.suffix for p in paths) == [".graphml", ".html", ".json", ".pdf"]
 
 
 async def test_html_escapes_hostile_tool_output(app_ctx: AppContext) -> None:

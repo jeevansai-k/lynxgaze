@@ -7,6 +7,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lynx Gaze report: {{ r.scan.seed.type }} {{ r.scan.seed.value }}</title>
 <style>
+  @page { size: A4; margin: 14mm 12mm 16mm;
+          @bottom-left { content: "Lynx Gaze report {{ r.scan.id }}"; font-size: 8pt; color: #5b6670; }
+          @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #5b6670; } }
+  @media print { body { max-width: none; padding: 0; font-size: 9.5pt; }
+                 table { table-layout: fixed; } table.results tr { break-inside: avoid; }
+                 pre { font-size: 7.5pt; } }
+  td, code, pre, a { overflow-wrap: anywhere; }
+  th, .badge, td.num { overflow-wrap: normal; white-space: nowrap; }
   :root { --fg:#1d232a; --muted:#5b6670; --line:#d9dee3; --bg:#ffffff; --panel:#f5f7f9;
           --ok:#1f7a3f; --warn:#9a5b00; --bad:#b3261e; --info:#2456a6; }
   @media (prefers-color-scheme: dark) {
@@ -55,7 +63,8 @@
 </dl>
 
 <h2>Tools</h2>
-<table>
+<table class="tools">
+  <colgroup><col style="width:13%"><col style="width:12%"><col style="width:11%"><col style="width:12%"><col style="width:52%"></colgroup>
   <thead><tr><th>Tool</th><th>Version</th><th>Status</th><th class="num">Duration</th><th>Notes</th></tr></thead>
   <tbody>
   {% for t in r.tool_runs %}
@@ -65,11 +74,15 @@
       <td><span class="badge s-{{ t.status }}">{{ t.status }}</span>{% if t.cache_hit %} <span class="muted">(cached)</span>{% endif %}</td>
       <td class="num">{{ "%.1f s"|format(t.duration_s) if t.duration_s is not none else "" }}</td>
       <td>{% if t.error %}<code>{{ t.error }}</code>{% endif %}
+        {% if print_mode %}
+        {% if t.stats %}<div class="muted">{% for k, v in t.stats|dictsort %}{{ k }}={{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+        {% else %}
         {% if t.stats %}<details><summary class="muted">counters</summary><pre>{{ t.stats|tojson(indent=2) }}</pre></details>{% endif %}
         <details><summary class="muted">command and raw output</summary>
           <pre>{{ t.command|join(" ") }}</pre>
           {% for a in t.artifacts %}<div><code>{{ a.name }}</code> sha256 <code>{{ a.sha256 }}</code> ({{ a.size }} bytes)</div>{% endfor %}
         </details>
+        {% endif %}
       </td>
     </tr>
   {% else %}
@@ -79,7 +92,9 @@
 </table>
 
 <h2>Results ({{ r.summary.entities_by_status|dictsort|map("join", ": ")|join(", ") or "none" }})</h2>
-<table>
+{% if print_mode %}<p class="muted">This printed summary omits raw evidence. Profile fields, the exact command lines and the sha256 of every raw tool output are in the JSON report for scan {{ r.scan.id }}.</p>{% endif %}
+<table class="results">
+  <colgroup><col style="width:25%"><col style="width:17%"><col style="width:9%"><col style="width:14%"><col style="width:35%"></colgroup>
   <thead><tr><th>Entity</th><th>Status</th><th class="num">Score</th><th>Sources</th><th>Evidence</th></tr></thead>
   <tbody>
   {% for e in r.entities if e.status %}
@@ -91,6 +106,10 @@
       <td>{{ e.sources|join(", ") }}</td>
       <td>
       {% for f in findings_by_entity.get(e.id, []) %}
+        {% if print_mode %}
+          {% set url = f.attributes.get("url", "") %}
+          <div>{{ f.adapter }}: {{ f.polarity }}{% if f.kind != "account_presence" %} ({{ f.kind }}){% endif %}{% if url and loop.first %} · <span class="muted">{{ url }}</span>{% endif %}</div>
+        {% else %}
         <details><summary>{{ f.adapter }}: {{ f.polarity }}{% if f.kind != "account_presence" %} ({{ f.kind }}){% endif %}</summary>
           {% set url = f.attributes.get("url", "") %}
           {% if url|is_web_url %}<div><a href="{{ url }}" rel="noopener noreferrer nofollow" target="_blank">{{ url }}</a></div>
@@ -98,6 +117,7 @@
           <div class="muted">evidence: <code>{{ f.artifact_sha256 or "-" }}</code> {{ f.artifact_locator or "" }}</div>
           {% if f.attributes.get("profile") %}<pre>{{ f.attributes["profile"]|tojson(indent=2) }}</pre>{% endif %}
         </details>
+        {% endif %}
       {% endfor %}
       </td>
     </tr>
@@ -124,6 +144,6 @@
 </table>
 {% endif %}
 
-<footer class="muted" style="margin-top:32px">Raw tool output is stored by sha256 in the Lynx Gaze data directory. Report schema {{ r.schema_version }}.</footer>
+{% if not print_mode %}<footer class="muted" style="margin-top:32px">Raw tool output is stored by sha256 in the Lynx Gaze data directory. Report schema {{ r.schema_version }}.</footer>{% endif %}
 </body>
 </html>
