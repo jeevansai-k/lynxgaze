@@ -27,7 +27,11 @@ below are part of the product, not optional extras.
   explicitly switches to permissive mode, which is flagged.
 * **Audit log**: every scan, export, deletion and settings change is appended to
   a hash-chained log. `lynx audit verify` detects edits and deletions.
-* **Retention**: results are deleted after `retention_days` (default 30).
+* **Retention**: results are deleted after `retention_days` (default 30),
+  automatically before each scan or with `lynx purge`, and the personal data in
+  the matching audit events is erased while the hash chain stays verifiable.
+* **Erasure**: `lynx forget VALUE` deletes everything stored about a value,
+  including every scan that found or mentioned it.
 * **Unverified by default**: a username found by one tool is a lead, not a fact,
   and the same handle on two sites is never presented as the same person.
 

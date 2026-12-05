@@ -7,7 +7,8 @@ graph, scores how much the tools agree, and writes one report. Guardrails are
 built in: terms acceptance, a recorded purpose for every scan, authorized
 scopes, a tamper-evident audit log and a retention limit.
 
-**Status: milestone M1 (username → Sherlock + Maigret → report).** The plan,
+**Status: milestone M2 (username scans with Sherlock + Maigret; retries,
+circuit breaker, retention, erasure, `lynx doctor` and PDF reports).** The plan,
 the verified tool inventory and the roadmap are in [docs/PLAN.md](docs/PLAN.md).
 Read [ETHICS.md](ETHICS.md) before use.
 
@@ -53,8 +54,11 @@ To install the tools somewhere else, pass another prefix and set
 |---|---|
 | `lynx init [--accept-terms] [--write-config FILE]` | Create the database, accept the terms, or write an example config |
 | `lynx classify SEED` | Detect the seed type and normalized value (offline) |
-| `lynx scan SEED -p PURPOSE -l BASIS [--tool T] [--no-cache] [-f json,graphml,html]` | Run all applicable tools and write reports |
-| `lynx tools` | List adapters, their seed types and health (`healthy`, `degraded`, `unavailable`, `disabled`) |
+| `lynx scan SEED -p PURPOSE -l BASIS [--tool T] [--no-cache] [-f json,graphml,html,pdf]` | Run all applicable tools and write reports |
+| `lynx tools [--reset-breaker NAME\|all]` | List adapters, their seed types, health and circuit-breaker state |
+| `lynx doctor [--json]` | Check config, storage, database schema, audit chain, sandbox, tools and PDF support |
+| `lynx purge [--dry-run]` | Delete scans whose retention period has ended (also runs before every scan) |
+| `lynx forget VALUE [--dry-run] [--yes]` | Erase everything stored about a username, email, ... (erasure requests) |
 | `lynx scans` / `lynx report SCAN_ID` | List scans / re-export a scan's reports |
 | `lynx audit log` / `lynx audit verify` | Show the audit log / check its hash chain |
 | `lynx scope list` / `lynx scope check SEED` | Show scopes / test whether a seed is in scope |
@@ -72,6 +76,8 @@ For each scan, in `data/reports/<scan-id>/`:
   exact line of raw output, and relationships. Schema: [docs/report.schema.json](docs/report.schema.json).
 * **GraphML**: the entity graph, for Gephi, yEd, networkx or Maltego import.
 * **HTML**: a self-contained, script-free report.
+* **PDF**: a compact printable summary (A4). Needs the Pango library, which the
+  Docker image includes; without it the other formats are still written.
 
 Raw tool output is stored once per content hash under `data/artifacts/`, so
 every result can be traced back to its evidence. How scores and statuses work:
@@ -105,6 +111,30 @@ seed → classify → policy (consent, purpose, scope) → route to adapters
   `completed_degraded`, and the report shows which tool failed and why.
 * Same tool + same version + same seed + same options within
   `cache_ttl_hours` reuses the stored result.
+* A failure the adapter marks as transient (for example, the tool exited
+  before writing a report) is retried with exponential backoff. Timeouts and
+  malformed output are not retried.
+* After `circuit_breaker.failure_threshold` consecutive failures a tool is
+  skipped for `cooldown_minutes`; then one trial run decides whether it is back.
+  `lynx tools --reset-breaker` closes it by hand.
+* A Sherlock run where at least 80% of site checks were inconclusive (network or
+  proxy trouble) is reported as `partial`, so the scan shows as degraded.
+
+## Retention and erasure
+
+* Each scan expires `retention_days` after it starts (default 30). Expired scans
+  are deleted automatically before the next scan, or with `lynx purge`.
+* Deletion covers findings, raw tool output no other scan still uses, entities,
+  and the scan's report folder in the data directory. On SQLite, deleted
+  content is overwritten (`secure_delete`) and the write-ahead log is
+  checkpointed.
+* The audit log keeps every event, but the personal data in it (seed, purpose,
+  export paths) is erased when the scan expires. The hash chain still verifies,
+  because each event hashes a salted digest of that data rather than the data.
+* `lynx forget VALUE` erases every scan run on that value or that found or
+  mentioned it, for erasure requests. The audit log records that an erasure
+  happened, not the value.
+* Reports you copied out of the data directory are your responsibility.
 
 Writing a new tool adapter: [docs/adapters.md](docs/adapters.md).
 
@@ -121,15 +151,21 @@ The offline tests drive the real adapters with fake tool binaries that replay
 recorded output (`tests/fixtures/`), including crashes, hangs and changed
 output formats.
 
-## Known limitations (M1)
+## Known limitations (M2)
 
 * Only username seeds run tools. Other seed types are classified and audited,
   and the scan completes with "no applicable tools".
-* **Retention is recorded but not yet enforced**: each scan stores its expiry
-  date, and the purge command arrives in M2. Until then, delete
-  `data/` (or the Docker volume) yourself.
 * Confidence values are uncalibrated judgment calls (see docs/scoring.md).
-* No retries, circuit breaker or PDF report yet (M2).
+* The per-host rate limiter is built and tested, but no adapter uses it yet:
+  Sherlock and Maigret make their own requests, so Lynx Gaze limits them by
+  concurrency (`max_concurrent_runs`, Maigret's `max_connections`). HTTP-based
+  adapters from M3 onward will use it.
+* Maigret only reports found accounts, so a Maigret run broken by network
+  trouble cannot be told apart from one that found little.
+* Audit events written by 0.1.0 store the seed in plain text and cannot be
+  erased by retention (see CHANGELOG.md).
+* Purge also runs on every scan; with very large data directories this adds
+  start-up time (not measured).
 * Tools have normal network access; there is no per-tool network namespace.
 * The operator name is self-declared until the web UI adds login (M6).
 * Sherlock runs with its bundled site list (`--local`), so its online
@@ -137,7 +173,7 @@ output formats.
   GitHub at start-up; it has no flag to disable that.
 * Results depend on the network you scan from: many sites block automated
   requests, which Lynx Gaze reports as inconclusive.
-* The Docker image was built and tested on linux/amd64 only.
+* The Docker image (about 1 GB) was built and tested on linux/amd64 only.
 
 ## Licence
 

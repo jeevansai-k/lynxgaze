@@ -15,7 +15,8 @@ return. The main threats and controls:
 |---|---|
 | Argument injection through a seed | Seeds are validated, never passed through a shell, and placed after `--` |
 | A compromised or misbehaving tool | Each tool runs in its own process group with a cleared environment, a private temporary home, resource limits (`prlimit`), an output cap and a hard timeout. In Docker the container runs as a non-root user without extra capabilities |
-| Hostile content in tool output | Raw output is stored as bytes and shown as text; HTML reports are rendered with autoescaping |
+| Hostile content in tool output | Raw output is stored as bytes and shown as text; HTML reports are rendered with autoescaping and a strict Content-Security-Policy; only http(s) URLs become links; the PDF renderer is not allowed to fetch any external resource |
+| Deleted data lingering on disk | SQLite runs with `secure_delete` and the write-ahead log is checkpointed after purges and erasures |
 | Secret leakage | Secrets come only from `LYNX_SECRET_*` environment variables, are never written to config, and are redacted from logs and stored command lines |
 | Tampering with history | Hash-chained audit log (`lynx audit verify`) |
 | Supply chain | Python dependencies are pinned in `uv.lock`; each tool and all of its dependencies are pinned with hashes in `tools/<name>.txt`; upstream self-update features are disabled; base images are pinned by digest |

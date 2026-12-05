@@ -22,6 +22,16 @@ source code (or a valid written offer for it). The image build keeps each tool's
 installed package metadata, including its licence file, under
 `/opt/lynx-tools/venvs`.
 
+## PDF rendering
+
+PDF reports use WeasyPrint (BSD-3-Clause) as a Python dependency. Its dependency
+`pyphen` is offered under GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1;
+Lynx Gaze uses it unmodified under the MPL-1.1/LGPL option. The Docker image
+also installs the Debian packages `libpango-1.0-0`, `libpangoft2-1.0-0` (LGPL),
+`libharfbuzz-subset0` (MIT) and `fonts-dejavu-core` (Bitstream Vera-style
+licence); their licence files are in `/usr/share/doc/<package>/copyright` in
+the image.
+
 ## Python dependencies
 
 Lynx Gaze's own Python dependencies are listed with exact versions in

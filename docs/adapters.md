@@ -19,7 +19,10 @@ reports and the audit log.
    and add a test that checks it.
 5. **Never raise for tool failures.** Return an `AdapterResult` with status
    `failed`, `timeout` or `partial` and an error message. The engine catches
-   exceptions anyway, but explicit results give better reports.
+   exceptions anyway, but explicit results give better reports. Set
+   `retryable=True` (or `self.failed(..., retryable=True)`) only when a retry
+   could succeed, e.g. the tool exited before producing any output. Report
+   `partial` when the tool "succeeded" but most of its checks clearly failed.
 6. **Keep the evidence.** Store stdout, stderr and any report file with
    `ctx.store(...)`, and set `artifact_sha256` and `artifact_locator` on every
    finding so a reader can find the exact line it came from.
@@ -65,6 +68,9 @@ class ExampleAdapter(SubprocessAdapter):
             exit_code=proc.exit_code,
         )
 ```
+
+Set `pinned_version` to the version in `tools/<name>.in`; `lynx doctor` warns
+when the installed version differs.
 
 `SubprocessAdapter.health()` finds the binary and runs `--version`; override
 `version_args` or `parse_version` if the tool differs. Adapters that call an

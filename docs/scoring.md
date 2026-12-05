@@ -47,6 +47,13 @@ Sherlock run in `tests/fixtures`, 75 of 265 "not found" results came with such a
 status; GitHub, for example, answered 403 for an account that exists. Lynx Gaze
 records these as **inconclusive**, so a block can never contest a real account.
 
+## Runs that mostly failed
+
+If at least 80% of a Sherlock run's site checks are inconclusive (connection
+errors, blocking), the run is reported as `partial`: Sherlock exits normally in
+that case, but its results say almost nothing, and the scan should not look
+complete. Seen in practice when a proxy became unreachable mid-session.
+
 ## What a score does not mean
 
 A high score means "this handle is probably registered on this site". It does
