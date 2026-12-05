@@ -107,3 +107,62 @@ def test_real_whatsmyname_check(live_ctx: AppContext) -> None:
     (result,) = outcome.tools
     assert result.status is RunStatus.OK, result.error
     assert result.findings == 2
+
+
+@pytest.fixture
+def infra_live_ctx(tmp_path: Path):  # type: ignore[no-untyped-def]
+    settings = load_settings(
+        data_dir=tmp_path / "data",
+        operator="live-test",
+        scope={
+            "scopes": [
+                {
+                    "name": "iana-reserved",
+                    "authorization_ref": "IANA-reserved test domain",
+                    "domains": ["example.com"],
+                    "cidrs": ["8.8.8.0/24"],
+                }
+            ]
+        },
+        adapters={
+            "amass": {"options": {"idle_timeout_minutes": 1}},
+            "theHarvester": {"options": {"sources": ["crt-name", "thc"], "limit": 100}},
+        },
+    )
+    ctx = AppContext.create(settings)
+    consent.accept(ctx.db, ctx.operator)
+    yield ctx
+    ctx.close()
+
+
+@pytest.mark.parametrize(
+    ("seed", "seed_type", "tool"),
+    [
+        ("example.com", SeedType.DOMAIN, "rdap"),
+        ("8.8.8.8", SeedType.IP, "rdap"),
+        ("example.com", SeedType.DOMAIN, "dnsrecords"),
+        ("example.com", SeedType.DOMAIN, "theHarvester"),
+        ("example.com", SeedType.DOMAIN, "amass"),
+    ],
+)
+def test_real_infrastructure_tool(
+    infra_live_ctx: AppContext, seed: str, seed_type: SeedType, tool: str
+) -> None:
+    orch = Orchestrator(infra_live_ctx)
+    health = {h.adapter: h for h in asyncio.run(orch.health())}
+    if health[tool].state is HealthState.UNAVAILABLE:
+        pytest.skip(f"{tool} not installed")
+    outcome = asyncio.run(
+        orch.scan(
+            ScanRequest(
+                normalize(seed, seed_type),
+                "live integration test on reserved/public registry targets",
+                LegalBasis.AUTHORIZED_ENGAGEMENT,
+                tools=(tool,),
+                use_cache=False,
+            )
+        )
+    )
+    (result,) = outcome.tools
+    assert result.status in {RunStatus.OK, RunStatus.PARTIAL}, result.error
+    assert result.findings >= 1
