@@ -162,6 +162,7 @@ async def test_full_pipeline_with_real_adapters_and_fake_binaries(
 @pytest.mark.parametrize(
     ("tool", "mode", "expected"),
     [
+        ("sherlock", "offline", RunStatus.PARTIAL),
         ("sherlock", "crash", RunStatus.FAILED),
         ("sherlock", "drift", RunStatus.FAILED),
         ("sherlock", "hang", RunStatus.TIMEOUT),

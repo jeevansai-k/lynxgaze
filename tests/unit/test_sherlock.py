@@ -4,7 +4,12 @@ from collections import Counter
 
 import pytest
 
-from lynxgaze.adapters.sherlock import CLAIMED_CONFIDENCE, SherlockAdapter, parse_csv
+from lynxgaze.adapters.sherlock import (
+    CLAIMED_CONFIDENCE,
+    SherlockAdapter,
+    mostly_inconclusive,
+    parse_csv,
+)
 from lynxgaze.config import AdapterSettings, SandboxSettings
 from lynxgaze.domain import Polarity
 from lynxgaze.sandbox import Sandbox
@@ -62,3 +67,21 @@ def test_argv_is_safe_and_reproducible() -> None:
     assert "--ignore-exclusions" not in argv
     with pytest.raises(ValueError):
         adapter.build_argv("/bin/sherlock", "--help", "/tmp/out")
+
+
+def _csv(states: list[str]) -> str:
+    rows = ["username,name,url_main,url_user,exists,http_status,response_time_s"]
+    rows += [
+        f"alice,Site{i},https://site{i}.example.com/,https://site{i}.example.com/alice,{st},,"
+        for i, st in enumerate(states)
+    ]
+    return "\n".join(rows) + "\n"
+
+
+def test_network_failure_is_detected_not_reported_as_success() -> None:
+    _, broken = parse_csv(_csv(["Unknown"] * 46 + ["Claimed"] * 4))
+    assert mostly_inconclusive(broken)
+    _, healthy = parse_csv(SHERLOCK_CSV.read_text())  # 112 of 462 inconclusive
+    assert not mostly_inconclusive(healthy)
+    _, tiny = parse_csv(_csv(["Unknown"] * 3))  # too few rows to judge
+    assert not mostly_inconclusive(tiny)

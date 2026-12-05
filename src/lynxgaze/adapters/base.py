@@ -60,6 +60,8 @@ class Adapter(ABC):
     seed_types: ClassVar[frozenset[SeedType]] = frozenset()
     #: Tools sharing a methodology are not fully independent evidence.
     methodology: ClassVar[str] = "generic"
+    #: Upstream version Lynx Gaze is tested with (matches tools/<name>.in).
+    pinned_version: ClassVar[str | None] = None
     #: Names of LYNX_SECRET_* variables the adapter needs (none for M1 tools).
     required_secrets: ClassVar[tuple[str, ...]] = ()
 
@@ -125,16 +127,23 @@ class SubprocessAdapter(Adapter):
 
     @staticmethod
     def failed(
-        proc: ProcessResult | None, error: str, ctx: RunContext, status: RunStatus | None = None
+        proc: ProcessResult | None,
+        error: str,
+        ctx: RunContext,
+        status: RunStatus | None = None,
+        *,
+        retryable: bool = False,
     ) -> AdapterResult:
         if proc is not None and status is None:
             status = RunStatus.TIMEOUT if proc.timed_out else RunStatus.FAILED
+        final = status or RunStatus.FAILED
         return AdapterResult(
-            status=status or RunStatus.FAILED,
+            status=final,
             error=redact_text(error),
             artifacts=list(ctx.stored),
             command=redact_command(proc.argv) if proc else [],
             exit_code=proc.exit_code if proc else None,
+            retryable=retryable and final is RunStatus.FAILED,
         )
 
 

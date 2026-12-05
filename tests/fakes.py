@@ -43,6 +43,13 @@ def fake_sherlock(bin_dir: Path, mode: str = "ok") -> Path:
         if args == ["--version"]:
             print("Sherlock v0.16.2"); sys.exit(0)
         mode = {mode!r}
+        if mode.startswith("flaky:"):
+            import pathlib
+            counter = pathlib.Path(mode[6:])
+            n = int(counter.read_text()) if counter.exists() else 0
+            counter.write_text(str(n + 1))
+            if n == 0:
+                print("ConnectionError: temporary failure", file=sys.stderr); sys.exit(1)
         if mode == "crash":
             print("Traceback: boom", file=sys.stderr); sys.exit(1)
         if mode == "hang":
@@ -50,6 +57,13 @@ def fake_sherlock(bin_dir: Path, mode: str = "ok") -> Path:
         out = args[args.index("--folderoutput") + 1]
         user = args[args.index("--") + 1]
         import os; os.makedirs(out, exist_ok=True)
+        if mode == "offline":  # every check failed, e.g. proxy unreachable; exit code 0
+            rows = ["username,name,url_main,url_user,exists,http_status,response_time_s"]
+            def row(i):
+                site = f"https://s{{i}}.example.com/"
+                return f"{{user}},S{{i}},{{site}},{{site}}{{user}},Unknown,,"
+            rows += [row(i) for i in range(40)]
+            open(f"{{out}}/{{user}}.csv", "w").write("\\n".join(rows) + "\\n"); sys.exit(0)
         if mode == "drift":
             open(f"{{out}}/{{user}}.csv", "w").write("site,found\\nGitHub,yes\\n"); sys.exit(0)
         shutil.copy({str(SHERLOCK_CSV)!r}, f"{{out}}/{{user}}.csv")
@@ -98,7 +112,11 @@ def account_finding(
 
 
 class FakeAdapter(Adapter):
-    """In-process adapter whose behaviour is chosen per test."""
+    """In-process adapter whose behaviour is chosen per test.
+
+    Behaviours: ok, crash (raises), hang, unavailable, fail (non-retryable
+    failure), flaky:N (retryable failure on the first N calls, then ok).
+    """
 
     name: ClassVar[str] = "fake"
     seed_types = frozenset({SeedType.USERNAME})
@@ -110,27 +128,51 @@ class FakeAdapter(Adapter):
         behaviour: str = "ok",
         findings: list[Finding] | None = None,
         methodology: str = "fake-method",
+        delay: float = 0.0,
+        **settings: object,
     ) -> None:
         from lynxgaze.config import AdapterSettings, SandboxSettings
         from lynxgaze.sandbox import Sandbox
 
-        super().__init__(AdapterSettings(timeout_seconds=1), Sandbox(SandboxSettings()))
+        merged = {"timeout_seconds": 1, "retries": 0, **settings}
+        super().__init__(AdapterSettings(**merged), Sandbox(SandboxSettings()))  # type: ignore[arg-type]
         self.name = name  # type: ignore[misc]
         self.methodology = methodology  # type: ignore[misc]
         self.behaviour = behaviour
         self.findings = findings or []
+        self.delay = delay
         self.calls = 0
+        self.running = 0
+        self.max_running = 0
 
     async def run(self, seed: Seed, ctx: RunContext) -> AdapterResult:
         self.calls += 1
-        if self.behaviour == "crash":
-            raise RuntimeError("adapter bug")
-        if self.behaviour == "hang":
-            await asyncio.sleep(3600)
-        ctx.store(b"raw output", "stdout")
-        return AdapterResult(
-            status=RunStatus.OK, findings=self.findings, artifacts=list(ctx.stored)
-        )
+        self.running += 1
+        self.max_running = max(self.max_running, self.running)
+        try:
+            if self.delay:
+                await asyncio.sleep(self.delay)
+            if self.behaviour == "crash":
+                raise RuntimeError("adapter bug")
+            if self.behaviour == "hang":
+                await asyncio.sleep(3600)
+            ctx.store(f"raw output {self.name} {seed.value}".encode(), "stdout")
+            if self.behaviour == "fail":
+                return AdapterResult(
+                    status=RunStatus.FAILED, error="bad output", artifacts=list(ctx.stored)
+                )
+            if self.behaviour.startswith("flaky:") and self.calls <= int(self.behaviour[6:]):
+                return AdapterResult(
+                    status=RunStatus.FAILED,
+                    error=f"network error {self.calls}",
+                    artifacts=list(ctx.stored),
+                    retryable=True,
+                )
+            return AdapterResult(
+                status=RunStatus.OK, findings=self.findings, artifacts=list(ctx.stored)
+            )
+        finally:
+            self.running -= 1
 
     async def health(self) -> HealthReport:
         if self.behaviour == "unavailable":

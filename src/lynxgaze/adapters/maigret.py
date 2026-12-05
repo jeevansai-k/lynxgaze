@@ -59,6 +59,7 @@ class MaigretAdapter(SubprocessAdapter):
     seed_types = frozenset({SeedType.USERNAME})
     methodology: ClassVar[str] = "username-probe"
     binary_name: ClassVar[str] = "maigret"
+    pinned_version: ClassVar[str | None] = "0.6.7"
 
     def build_argv(self, binary: str, username: str, outdir: str) -> list[str]:
         opts = self.options
@@ -100,7 +101,11 @@ class MaigretAdapter(SubprocessAdapter):
         report = outdir / f"report_{seed.value}_simple.json"
         if not report.is_file():
             reason = "timed out" if proc.timed_out else f"no JSON report (exit {proc.exit_code})"
-            return self.failed(proc, f"{reason}: {proc.stderr_tail()}", ctx)
+            # A run that ended without a report (network error, crash at start-up)
+            # may succeed on a retry; a timeout or a malformed report will not.
+            return self.failed(
+                proc, f"{reason}: {proc.stderr_tail()}", ctx, retryable=not proc.timed_out
+            )
 
         data = report.read_bytes()
         artifact = ctx.store(data, "report_simple.json", "application/json")

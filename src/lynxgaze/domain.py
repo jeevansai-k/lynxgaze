@@ -126,6 +126,9 @@ class AdapterResult(BaseModel):
     exit_code: int | None = None
     stats: dict[str, int] = Field(default_factory=dict)
     tool_version: str | None = None
+    # True when the failure looks transient (e.g. the tool exited before writing a
+    # report) and a retry might succeed. Never set for timeouts or parse errors.
+    retryable: bool = False
 
 
 class HealthState(StrEnum):

@@ -3,7 +3,11 @@
 A scan never fails because a tool failed. Each adapter call runs inside its own
 error boundary and time limit; the scan finishes ``completed`` when every
 applicable tool succeeded, or ``completed_degraded`` when any tool failed, timed
-out, returned partial output, or was unavailable.
+out, returned partial output, was unavailable, or was skipped by its circuit
+breaker.
+
+Per tool run: health check -> cache -> circuit breaker -> run (retried with
+backoff when the failure is marked transient) -> record outcome in the breaker.
 """
 
 from __future__ import annotations
@@ -11,8 +15,10 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import random
 import shutil
 import tempfile
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -36,8 +42,10 @@ from lynxgaze.domain import (
     SeedType,
     utcnow,
 )
+from lynxgaze.engine.breaker import CircuitBreaker
 from lynxgaze.engine.correlate import EntityRef, FindingRecord, correlate
 from lynxgaze.engine.normalize import username_key
+from lynxgaze.engine.retry import backoff_delay
 from lynxgaze.guardrails import consent, policy
 from lynxgaze.guardrails.audit import append_event
 from lynxgaze.guardrails.terms import TERMS_VERSION
@@ -104,6 +112,16 @@ class Orchestrator:
             adapters if adapters is not None else load_adapters(app.settings, self.sandbox)
         )
         self.engine_timeout_margin = ENGINE_TIMEOUT_MARGIN
+        self.breaker = CircuitBreaker(app.db, app.settings.circuit_breaker)
+        # One limit per tool for the whole process, shared by concurrent scans.
+        self._slots = {
+            name: asyncio.Semaphore(a.settings.max_concurrent_runs)
+            for name, a in self.adapters.items()
+        }
+        # Injectable for tests.
+        self.now: Callable[[], datetime] = utcnow
+        self.sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
+        self.rand: Callable[[], float] = random.random
 
     # -- routing -----------------------------------------------------------------
 
@@ -179,15 +197,20 @@ class Orchestrator:
                 session,
                 actor=app.operator,
                 action="scan.start" if decision.allowed else "scan.refused",
-                target=f"{seed.type}:{seed.value}",
+                target=scan_id,
+                subject_ref=scan_id,
                 details={
-                    "scan_id": scan_id,
-                    "purpose": request.purpose.strip(),
+                    "seed_type": str(seed.type),
                     "legal_basis": str(request.legal_basis),
                     "scope": decision.scope_name,
                     "reason": decision.reason,
-                    "warning": decision.warning,
                     "tools": [a.name for a in adapters],
+                },
+                # Personal data: erased from the log when the scan's retention ends.
+                sensitive={
+                    "seed": seed.value,
+                    "purpose": request.purpose.strip(),
+                    "warning": decision.warning,
                 },
             )
 
@@ -230,9 +253,10 @@ class Orchestrator:
                     session,
                     actor=app.operator,
                     action="scan.finish",
-                    target=f"{seed.type}:{seed.value}",
+                    target=scan_id,
+                    subject_ref=scan_id,
                     details={
-                        "scan_id": scan_id,
+                        "seed_type": str(seed.type),
                         "status": str(outcome.status),
                         "tools": {t.adapter: str(t.status) for t in outcome.tools},
                     },
@@ -248,8 +272,8 @@ class Orchestrator:
         semaphore: asyncio.Semaphore,
     ) -> ToolOutcome:
         """Run one adapter. Never raises: every error becomes a tool status."""
-        async with semaphore:
-            started = utcnow()
+        async with semaphore, self._slots[adapter.name]:
+            started = self.now()
             health = await self._safe_health(adapter)
             cache_key: str | None = self._cache_key(adapter, seed, health.tool_version)
             cached_from: str | None = None
@@ -262,10 +286,22 @@ class Orchestrator:
                 result, cached_from = self._from_cache(cache_key, started)
 
             if result is None:
-                result = await self._execute(adapter, seed, health)
+                breaker = self.breaker.status(adapter.name, started)
+                if not breaker.allows_run:
+                    result = AdapterResult(
+                        status=RunStatus.SKIPPED,
+                        error=(
+                            f"circuit open after {breaker.consecutive_failures} consecutive "
+                            f"failures; next attempt after {breaker.opened_until:%Y-%m-%d %H:%M} "
+                            f"UTC (last error: {breaker.last_error or '-'})"
+                        ),
+                    )
+                else:
+                    result = await self._execute_with_retries(adapter, seed)
+                    self.breaker.record(adapter.name, result.status, result.error, self.now())
             result.tool_version = result.tool_version or health.tool_version
 
-            finished = utcnow()
+            finished = self.now()
             with self.app.db.session() as session:
                 run = repo.save_tool_run(
                     session,
@@ -304,7 +340,40 @@ class Orchestrator:
                 cache_hit=cached_from is not None,
             )
 
-    async def _execute(self, adapter: Adapter, seed: Seed, health: HealthReport) -> AdapterResult:
+    async def _execute_with_retries(self, adapter: Adapter, seed: Seed) -> AdapterResult:
+        """Run the adapter; retry transient failures with exponential backoff."""
+        settings = adapter.settings
+        attempts = 1 + settings.retries
+        artifacts = []
+        errors: list[str] = []
+        result = AdapterResult(status=RunStatus.FAILED, error="not run")
+        for attempt in range(1, attempts + 1):
+            result = await self._execute(adapter, seed)
+            artifacts.extend(result.artifacts)
+            if result.error:
+                errors.append(f"attempt {attempt}: {result.error}")
+            if not (result.status is RunStatus.FAILED and result.retryable) or attempt == attempts:
+                break
+            delay = backoff_delay(attempt, settings.retry_backoff_seconds, rand=self.rand)
+            log.warning(
+                "tool.retry",
+                adapter=adapter.name,
+                attempt=attempt,
+                delay=round(delay, 2),
+                error=result.error,
+            )
+            await self.sleep(delay)
+        result.artifacts = list({(a.name, a.sha256): a for a in artifacts}.values())
+        result.stats = {**result.stats, "attempts": attempt}
+        if attempt > 1:
+            result.error = (
+                "; ".join(errors)
+                if result.status is not RunStatus.OK
+                else (f"succeeded on attempt {attempt}; " + "; ".join(errors))
+            )
+        return result
+
+    async def _execute(self, adapter: Adapter, seed: Seed) -> AdapterResult:
         settings = adapter.settings
         workdir = Path(tempfile.mkdtemp(prefix=f"lynx-{adapter.name}-"))
         ctx = RunContext(

@@ -64,6 +64,7 @@ class SherlockAdapter(SubprocessAdapter):
     seed_types = frozenset({SeedType.USERNAME})
     methodology: ClassVar[str] = "username-probe"
     binary_name: ClassVar[str] = "sherlock"
+    pinned_version: ClassVar[str | None] = "0.16.2"
 
     def build_argv(self, binary: str, username: str, outdir: str) -> list[str]:
         opts = self.options
@@ -88,7 +89,11 @@ class SherlockAdapter(SubprocessAdapter):
         report = outdir / f"{seed.value}.csv"
         if not report.is_file():
             reason = "timed out" if proc.timed_out else f"no CSV report (exit {proc.exit_code})"
-            return self.failed(proc, f"{reason}: {proc.stderr_tail()}", ctx)
+            # A run that ended without a report (network error, crash at start-up)
+            # may succeed on a retry; a timeout or a malformed report will not.
+            return self.failed(
+                proc, f"{reason}: {proc.stderr_tail()}", ctx, retryable=not proc.timed_out
+            )
 
         data = report.read_bytes()
         artifact = ctx.store(data, "report.csv", "text/csv")
@@ -102,6 +107,15 @@ class SherlockAdapter(SubprocessAdapter):
         if status is RunStatus.PARTIAL:
             why = "timed out" if proc.timed_out else f"exit code {proc.exit_code}"
             error = f"report written but tool {why}: {proc.stderr_tail(500)}"
+        elif mostly_inconclusive(stats):
+            # Sherlock exits 0 even when it could not reach the sites (proxy down,
+            # network blocked); without this the scan would look complete.
+            status = RunStatus.PARTIAL
+            error = (
+                f"{inconclusive_count(stats)} of {stats['rows']} site checks were inconclusive "
+                "(connection errors or blocking); results are incomplete. Check the network "
+                "or proxy settings."
+            )
         return AdapterResult(
             status=status,
             findings=findings,
@@ -111,6 +125,24 @@ class SherlockAdapter(SubprocessAdapter):
             exit_code=proc.exit_code,
             stats=stats,
         )
+
+
+#: A run where at least this share of checks is inconclusive did not really work.
+MOSTLY_INCONCLUSIVE_RATIO = 0.8
+_MIN_ROWS_FOR_RATIO = 20
+
+
+def inconclusive_count(stats: dict[str, int]) -> int:
+    keys = ("status_unknown", "status_waf", "status_illegal", "blocked_suspected")
+    return sum(stats.get(k, 0) for k in keys)
+
+
+def mostly_inconclusive(stats: dict[str, int]) -> bool:
+    rows = stats.get("rows", 0)
+    return (
+        rows >= _MIN_ROWS_FOR_RATIO
+        and inconclusive_count(stats) / rows >= MOSTLY_INCONCLUSIVE_RATIO
+    )
 
 
 def parse_csv(
