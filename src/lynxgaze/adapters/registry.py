@@ -1,0 +1,43 @@
+"""Adapter discovery: built-in adapters plus the ``lynxgaze.adapters`` entry points."""
+
+from __future__ import annotations
+
+from importlib.metadata import entry_points
+
+from lynxgaze.adapters.base import Adapter
+from lynxgaze.adapters.maigret import MaigretAdapter
+from lynxgaze.adapters.sherlock import SherlockAdapter
+from lynxgaze.config import Settings
+from lynxgaze.log import get_logger
+from lynxgaze.sandbox import Sandbox
+
+log = get_logger(__name__)
+
+ENTRY_POINT_GROUP = "lynxgaze.adapters"
+BUILTIN_ADAPTERS: tuple[type[Adapter], ...] = (SherlockAdapter, MaigretAdapter)
+
+
+def discover_adapter_classes() -> dict[str, type[Adapter]]:
+    classes: dict[str, type[Adapter]] = {cls.name: cls for cls in BUILTIN_ADAPTERS}
+    for ep in entry_points(group=ENTRY_POINT_GROUP):
+        try:
+            cls = ep.load()
+        except Exception as exc:  # noqa: BLE001 - a broken plugin must not break the app
+            log.warning("adapter.load_failed", entry_point=ep.name, error=str(exc))
+            continue
+        if not (isinstance(cls, type) and issubclass(cls, Adapter)):
+            log.warning("adapter.not_an_adapter", entry_point=ep.name)
+            continue
+        if cls.name in classes and classes[cls.name] is not cls:
+            log.warning("adapter.name_conflict", name=cls.name, entry_point=ep.name)
+            continue
+        classes[cls.name] = cls
+    return classes
+
+
+def load_adapters(settings: Settings, sandbox: Sandbox) -> dict[str, Adapter]:
+    """Instantiate every known adapter with its settings (enabled or not)."""
+    return {
+        name: cls(settings.adapter(name), sandbox)
+        for name, cls in sorted(discover_adapter_classes().items())
+    }
