@@ -1,0 +1,15 @@
+{
+ "version": "1.0",
+ "publication": "2019-06-07T19:00:02Z",
+ "services": [
+  [
+   [
+    "8.0.0.0/8"
+   ],
+   [
+    "https://rdap.arin.net/registry/",
+    "http://rdap.arin.net/registry/"
+   ]
+  ]
+ ]
+}

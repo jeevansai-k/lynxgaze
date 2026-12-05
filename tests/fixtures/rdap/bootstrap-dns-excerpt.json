@@ -1,0 +1,14 @@
+{
+ "version": "1.0",
+ "publication": "2026-12-02T20:00:03Z",
+ "services": [
+  [
+   [
+    "com"
+   ],
+   [
+    "https://rdap.verisign.com/com/v1/"
+   ]
+  ]
+ ]
+}

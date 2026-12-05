@@ -767,6 +767,7 @@ version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
+    { name = "dnspython" },
     { name = "email-validator" },
     { name = "httpx" },
     { name = "jinja2" },
@@ -796,6 +797,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = "==1.20.1" },
+    { name = "dnspython", specifier = "==2.9.2" },
     { name = "email-validator", specifier = "==2.4.0" },
     { name = "httpx", specifier = "==0.29.0" },
     { name = "jinja2", specifier = "==3.1.6" },
