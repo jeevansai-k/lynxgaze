@@ -15,6 +15,7 @@ from lynxgaze.adapters.rdap import RdapAdapter
 from lynxgaze.adapters.sherlock import SherlockAdapter
 from lynxgaze.adapters.shodan import ShodanAdapter
 from lynxgaze.adapters.theharvester import TheHarvesterAdapter
+from lynxgaze.adapters.virustotal import VirusTotalAdapter
 from lynxgaze.adapters.whatsmyname import WhatsMyNameAdapter
 from lynxgaze.config import Settings
 from lynxgaze.log import get_logger
@@ -35,6 +36,7 @@ BUILTIN_ADAPTERS: tuple[type[Adapter], ...] = (
     RdapAdapter,
     ShodanAdapter,
     CensysAdapter,
+    VirusTotalAdapter,
 )
 
 

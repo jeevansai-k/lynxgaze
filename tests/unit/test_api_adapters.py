@@ -1,8 +1,8 @@
-"""Optional API adapters: Shodan and Censys (M5).
+"""Optional API adapters: Shodan, Censys, VirusTotal (M5).
 
 No API keys were available while writing these, so the mocked responses are
 synthetic, shaped after each vendor's official client (shodan-python,
-censys-sdk-python). Live behaviour is untested until a key is
+censys-sdk-python, vt-py). Live behaviour is untested until a key is
 configured (see tests/integration).
 """
 
@@ -18,6 +18,7 @@ from lynxgaze.adapters.api import ApiAdapter
 from lynxgaze.adapters.base import RunContext
 from lynxgaze.adapters.censys import CensysAdapter
 from lynxgaze.adapters.shodan import ShodanAdapter
+from lynxgaze.adapters.virustotal import VirusTotalAdapter, url_id
 from lynxgaze.classify import normalize
 from lynxgaze.config import AdapterSettings, RateLimitSettings, SandboxSettings, ScopeDefinition
 from lynxgaze.context import AppContext
@@ -71,7 +72,7 @@ async def test_without_keys_tools_are_not_configured_and_do_not_degrade_scans(
     app_ctx.settings.scope.scopes.append(
         ScopeDefinition(name="t", authorization_ref="t", cidrs=["192.0.2.0/24"])  # type: ignore[list-item]
     )
-    adapters = {a.name: _adapter(a) for a in (ShodanAdapter, CensysAdapter)}
+    adapters = {a.name: _adapter(a) for a in (ShodanAdapter, CensysAdapter, VirusTotalAdapter)}
     for adapter in adapters.values():
         assert (await adapter.health()).state is HealthState.NOT_CONFIGURED
     orch = Orchestrator(app_ctx, dict(adapters))
@@ -81,7 +82,7 @@ async def test_without_keys_tools_are_not_configured_and_do_not_degrade_scans(
     outcome = await orch.scan(req)
     assert outcome.status is ScanStatus.COMPLETED
     assert outcome.tools == []
-    assert sorted(outcome.not_configured) == ["censys", "shodan"]
+    assert sorted(outcome.not_configured) == ["censys", "shodan", "virustotal"]
     # Asking for an unconfigured tool explicitly reports it as skipped.
     explicit = await orch.scan(
         ScanRequest(
@@ -241,3 +242,82 @@ async def test_censys_host_lookup(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     stored = _stored(ctx)
     for leaked in (b"HTTP/1.1 200", b"Someone", b"latitude", b"fingerprint", KEY.encode()):
         assert leaked not in stored
+
+
+# -- VirusTotal -----------------------------------------------------------------------
+
+VT_DOMAIN = {  # shape: VT API v3 domain object
+    "data": {
+        "id": "example.com",
+        "type": "domain",
+        "attributes": {
+            "last_analysis_stats": {"malicious": 2, "suspicious": 0, "harmless": 60},
+            "reputation": -5,
+            "categories": {"VendorA": "phishing"},
+            "registrar": "Example Registrar",
+            "last_dns_records": [
+                {"type": "A", "value": "192.0.2.10"},
+                {"type": "NS", "value": "ns1.example.net"},
+            ],
+            "whois": "Registrant Name: Jane Doe",
+            "last_analysis_results": {"VendorA": {"category": "malicious"}},
+        },
+    }
+}
+
+
+def test_url_id_matches_vt_py() -> None:
+    assert url_id("http://www.virustotal.com/") == "aHR0cDovL3d3dy52aXJ1c3RvdGFsLmNvbS8"
+
+
+async def test_virustotal_lookup_never_submits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LYNX_SECRET_VIRUSTOTAL_API_KEY", KEY)
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        assert request.method == "GET"
+        if request.url.path.startswith("/api/v3/urls/"):
+            return httpx.Response(404, json={"error": {"code": "NotFoundError"}})
+        return httpx.Response(200, json=VT_DOMAIN)
+
+    adapter = _adapter(VirusTotalAdapter)
+    adapter.transport = _mock(handler)
+    ctx = _ctx(tmp_path)
+    result = await adapter.run(normalize("example.com", SeedType.DOMAIN), ctx)
+    (finding,) = result.findings
+    assert seen[0].headers["x-apikey"] == KEY
+    assert finding.attributes["flagged"] is True
+    assert finding.attributes["categories"] == {"VendorA": "phishing"}
+    assert {(r["type"], r["key"]) for r in finding.attributes["relations"]} == {
+        ("resolves_to", "192.0.2.10"),
+        ("uses_nameserver", "ns1.example.net"),
+    }
+    assert b"Jane Doe" not in _stored(ctx) and b"last_analysis_results" not in _stored(ctx)
+    url = await adapter.run(normalize("https://example.com/login", SeedType.URL), _ctx(tmp_path))
+    assert url.status is RunStatus.OK and url.findings == []  # never analysed: not submitted
+    assert seen[1].url.path == "/api/v3/urls/" + url_id("https://example.com/login")
+
+
+# -- budget ---------------------------------------------------------------------------
+
+
+async def test_exhausted_budget_skips_the_tool(
+    app_ctx: AppContext, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LYNX_SECRET_VIRUSTOTAL_API_KEY", KEY)
+    adapter = _adapter(VirusTotalAdapter, daily_request_limit=1)
+    adapter.transport = _mock(lambda r: httpx.Response(200, json=VT_DOMAIN))
+    ctx = _ctx(tmp_path, app_ctx)
+    first = await adapter.run(normalize("example.com", SeedType.DOMAIN), ctx)
+    second = await adapter.run(normalize("example.com", SeedType.DOMAIN), ctx)
+    assert first.status is RunStatus.OK
+    assert second.status is RunStatus.SKIPPED and "daily request budget" in (second.error or "")
+
+
+def test_virustotal_default_rate_limit_is_four_per_minute() -> None:
+    from lynxgaze.config import load_settings
+
+    assert load_settings().rate_limit.hosts["www.virustotal.com"] == pytest.approx(4 / 60)

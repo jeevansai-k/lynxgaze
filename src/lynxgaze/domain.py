@@ -90,6 +90,8 @@ class FindingKind(StrEnum):
     REGISTRATION = "registration"
     #: Open ports, services and known vulnerabilities seen by an internet scanner.
     INTERNET_EXPOSURE = "internet_exposure"
+    #: A vendor's reputation verdict (e.g. VirusTotal analysis statistics).
+    REPUTATION = "reputation"
 
 
 class Finding(BaseModel):

@@ -126,6 +126,7 @@ class RateLimitSettings(_Strict):
     hosts: dict[str, float] = Field(
         default_factory=lambda: {
             "api.shodan.io": 1.0,  # Shodan API: 1 request per second
+            "www.virustotal.com": 4 / 60,  # VirusTotal public API: 4 requests per minute
         },
         description="host -> requests/second",
     )
@@ -159,6 +160,7 @@ def _default_adapters() -> dict[str, AdapterSettings]:
             timeout_seconds=60, options={"daily_request_limit": 100, "domain_lookup": False}
         ),
         "censys": AdapterSettings(timeout_seconds=60, options={"daily_request_limit": 100}),
+        "virustotal": AdapterSettings(timeout_seconds=120, options={"daily_request_limit": 450}),
     }
 
 
