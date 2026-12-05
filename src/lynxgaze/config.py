@@ -1,0 +1,203 @@
+"""Configuration: one YAML file plus `LYNX_*` environment variables.
+
+Precedence (highest first): explicit overrides, environment variables, YAML file,
+built-in defaults. Nested values can be set from the environment with a double
+underscore, e.g. ``LYNX_ADAPTERS__SHERLOCK__TIMEOUT_SECONDS=120``.
+
+Secrets (API keys, tokens, passwords) are never read from the YAML file. They come
+from environment variables only, through :func:`get_secret`.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from contextvars import ContextVar
+from datetime import date
+from ipaddress import IPv4Network, IPv6Network
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+    YamlConfigSettingsSource,
+)
+
+CONFIG_ENV_VAR = "LYNX_CONFIG"
+SECRET_ENV_PREFIX = "LYNX_SECRET_"  # noqa: S105 - an env var prefix, not a secret
+_SECRET_KEY_PATTERN = re.compile(r"(api[_-]?key|token|secret|password|passwd|credential)", re.I)
+
+_yaml_path: ContextVar[Path | None] = ContextVar("lynx_yaml_path", default=None)
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class LogSettings(_Strict):
+    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    format: Literal["console", "json"] = "console"
+
+
+class SandboxSettings(_Strict):
+    memory_mb: int = Field(default=2048, ge=128)
+    max_open_files: int = Field(default=4096, ge=64)
+    max_output_mb: int = Field(default=50, ge=1)
+    kill_grace_seconds: float = Field(default=5.0, ge=0.0)
+    # Extra directories searched for tool binaries, before PATH.
+    tools_bin_dirs: list[Path] = Field(default_factory=lambda: [Path("/opt/lynx-tools/bin")])
+    # Environment variables copied into the tool process. Everything else is dropped.
+    passthrough_env: list[str] = Field(
+        default_factory=lambda: [
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "NO_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "no_proxy",
+            "SSL_CERT_FILE",
+            "REQUESTS_CA_BUNDLE",
+        ]
+    )
+
+
+class AdapterSettings(_Strict):
+    enabled: bool = True
+    timeout_seconds: float = Field(default=300.0, gt=0)
+    binary: str | None = None
+    options: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("options")
+    @classmethod
+    def _no_secrets_in_options(cls, value: dict[str, Any]) -> dict[str, Any]:
+        for key in value:
+            if _SECRET_KEY_PATTERN.search(key):
+                raise ValueError(
+                    f"option {key!r} looks like a secret; secrets must come from "
+                    f"environment variables ({SECRET_ENV_PREFIX}*), not the config file"
+                )
+        return value
+
+
+class ScopeDefinition(_Strict):
+    """An authorized target set, e.g. an organization's own assets or an engagement."""
+
+    name: str = Field(min_length=1)
+    authorization_ref: str = Field(min_length=1, description="Contract, ticket or SOW reference")
+    valid_until: date | None = None
+    domains: list[str] = Field(default_factory=list)
+    cidrs: list[IPv4Network | IPv6Network] = Field(default_factory=list)
+    email_domains: list[str] = Field(default_factory=list)
+
+    @field_validator("domains", "email_domains")
+    @classmethod
+    def _lower(cls, value: list[str]) -> list[str]:
+        return [v.strip().lower().rstrip(".") for v in value if v.strip()]
+
+
+class ScopeSettings(_Strict):
+    # strict: infrastructure seeds (domain, ip, url) must match an active scope.
+    # permissive: out-of-scope infrastructure seeds are allowed but logged loudly.
+    enforcement: Literal["strict", "permissive"] = "strict"
+    scopes: list[ScopeDefinition] = Field(default_factory=list)
+
+
+def _default_adapters() -> dict[str, AdapterSettings]:
+    return {
+        "sherlock": AdapterSettings(
+            timeout_seconds=300,
+            options={"site_timeout": 20, "use_local_data": True},
+        ),
+        "maigret": AdapterSettings(
+            timeout_seconds=600,
+            options={"top_sites": 500, "site_timeout": 20, "max_connections": 50, "retries": 1},
+        ),
+    }
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="LYNX_",
+        env_nested_delimiter="__",
+        extra="forbid",
+    )
+
+    operator: str | None = None
+    data_dir: Path = Path("data")
+    database_url: str | None = None
+    retention_days: int = Field(default=30, ge=1)
+    cache_ttl_hours: float = Field(default=24.0, ge=0)
+    max_parallel_adapters: int = Field(default=4, ge=1)
+    log: LogSettings = Field(default_factory=LogSettings)
+    sandbox: SandboxSettings = Field(default_factory=SandboxSettings)
+    scope: ScopeSettings = Field(default_factory=ScopeSettings)
+    adapters: dict[str, AdapterSettings] = Field(default_factory=_default_adapters)
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        sources: list[PydanticBaseSettingsSource] = [init_settings, env_settings]
+        path = _yaml_path.get()
+        if path is not None:
+            sources.append(YamlConfigSettingsSource(settings_cls, yaml_file=path))
+        return tuple(sources)
+
+    @property
+    def resolved_database_url(self) -> str:
+        if self.database_url:
+            return self.database_url
+        return f"sqlite:///{(self.data_dir / 'lynxgaze.db').resolve()}"
+
+    @property
+    def artifacts_dir(self) -> Path:
+        return self.data_dir / "artifacts"
+
+    @property
+    def reports_dir(self) -> Path:
+        return self.data_dir / "reports"
+
+    def adapter(self, name: str) -> AdapterSettings:
+        return self.adapters.get(name) or AdapterSettings()
+
+
+def find_config_file(explicit: Path | None = None) -> Path | None:
+    """Locate the YAML config: explicit path, $LYNX_CONFIG, ./lynxgaze.yaml, XDG config."""
+    if explicit is not None:
+        if not explicit.is_file():
+            raise FileNotFoundError(f"config file not found: {explicit}")
+        return explicit
+    env_path = os.environ.get(CONFIG_ENV_VAR)
+    if env_path:
+        path = Path(env_path)
+        if not path.is_file():
+            raise FileNotFoundError(f"{CONFIG_ENV_VAR} points to a missing file: {path}")
+        return path
+    candidates = [Path("lynxgaze.yaml")]
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    base = Path(xdg) if xdg else Path.home() / ".config"
+    candidates.append(base / "lynxgaze" / "config.yaml")
+    return next((p for p in candidates if p.is_file()), None)
+
+
+def load_settings(config_path: Path | None = None, **overrides: Any) -> Settings:
+    path = find_config_file(config_path)
+    token = _yaml_path.set(path)
+    try:
+        return Settings(**overrides)
+    finally:
+        _yaml_path.reset(token)
+
+
+def get_secret(name: str) -> str | None:
+    """Read a secret such as ``SHODAN_API_KEY`` from ``LYNX_SECRET_SHODAN_API_KEY``."""
+    value = os.environ.get(f"{SECRET_ENV_PREFIX}{name.upper()}")
+    return value or None

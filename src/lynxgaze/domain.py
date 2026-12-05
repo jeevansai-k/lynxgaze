@@ -1,0 +1,173 @@
+"""Core domain types shared by the engine, adapters, storage and reports.
+
+These are plain Pydantic models with no I/O. Adapters produce `Finding` objects;
+the engine turns them into `Entity`, `Relationship` and `Assessment` records.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class SeedType(StrEnum):
+    USERNAME = "username"
+    EMAIL = "email"
+    PHONE = "phone"
+    DOMAIN = "domain"
+    IP = "ip"
+    URL = "url"
+    IMAGE = "image"
+    NAME = "name"
+
+    @property
+    def is_person_centric(self) -> bool:
+        """Seeds that usually identify a natural person (personal data)."""
+        return self in PERSON_CENTRIC_SEEDS
+
+    @property
+    def is_infrastructure(self) -> bool:
+        return self in INFRASTRUCTURE_SEEDS
+
+
+PERSON_CENTRIC_SEEDS = frozenset(
+    {SeedType.USERNAME, SeedType.EMAIL, SeedType.PHONE, SeedType.NAME, SeedType.IMAGE}
+)
+INFRASTRUCTURE_SEEDS = frozenset({SeedType.DOMAIN, SeedType.IP, SeedType.URL})
+
+
+class EntityType(StrEnum):
+    USERNAME = "username"
+    ACCOUNT = "account"
+    EMAIL = "email"
+    PHONE = "phone"
+    DOMAIN = "domain"
+    HOSTNAME = "hostname"
+    IP = "ip"
+    URL = "url"
+    PERSON_NAME = "person_name"
+    ORGANIZATION = "organization"
+    IMAGE = "image"
+
+
+class Seed(BaseModel):
+    """A validated, normalized scan input."""
+
+    model_config = ConfigDict(frozen=True)
+
+    raw: str
+    type: SeedType
+    value: str  # normalized value used for routing, caching and dedupe
+
+
+class Polarity(StrEnum):
+    """Whether a finding asserts presence, absence, or could not decide."""
+
+    POSITIVE = "positive"
+    NEGATIVE = "negative"
+    INCONCLUSIVE = "inconclusive"
+
+
+class FindingKind(StrEnum):
+    ACCOUNT_PRESENCE = "account_presence"
+    SIMILAR_ACCOUNT = "similar_account"
+
+
+class Finding(BaseModel):
+    """One claim made by one tool, with a pointer back to the raw evidence."""
+
+    adapter: str
+    kind: FindingKind
+    polarity: Polarity
+    entity_type: EntityType
+    # Canonical identity of the entity this finding is about (see engine.normalize).
+    entity_key: str
+    entity_display: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    observed_at: datetime = Field(default_factory=utcnow)
+    attributes: dict[str, Any] = Field(default_factory=dict)
+    # sha256 of the raw artifact this finding was parsed from, plus a locator
+    # inside it (CSV row number, JSON key, ...). Filled in by the adapter.
+    artifact_sha256: str | None = None
+    artifact_locator: str | None = None
+
+
+class RunStatus(StrEnum):
+    OK = "ok"
+    PARTIAL = "partial"
+    FAILED = "failed"
+    TIMEOUT = "timeout"
+    SKIPPED = "skipped"
+
+
+class RawArtifact(BaseModel):
+    """Raw bytes produced by a tool, stored content-addressed."""
+
+    name: str  # logical name, e.g. "stdout", "report.csv"
+    sha256: str
+    size: int
+    media_type: str = "application/octet-stream"
+
+
+class AdapterResult(BaseModel):
+    status: RunStatus
+    findings: list[Finding] = Field(default_factory=list)
+    artifacts: list[RawArtifact] = Field(default_factory=list)
+    error: str | None = None
+    # Redacted command line, exit code and counters for the report.
+    command: list[str] = Field(default_factory=list)
+    exit_code: int | None = None
+    stats: dict[str, int] = Field(default_factory=dict)
+    tool_version: str | None = None
+
+
+class HealthState(StrEnum):
+    HEALTHY = "healthy"
+    DEGRADED = "degraded"
+    UNAVAILABLE = "unavailable"
+    DISABLED = "disabled"
+
+
+class HealthReport(BaseModel):
+    adapter: str
+    state: HealthState
+    tool_version: str | None = None
+    detail: str | None = None
+
+
+class AssessmentStatus(StrEnum):
+    UNVERIFIED = "unverified"
+    CORROBORATED = "corroborated"
+    CONTESTED = "contested"
+    ANALYST_CONFIRMED = "analyst_confirmed"
+
+
+class RelationshipType(StrEnum):
+    HANDLE_FOUND_ON = "handle_found_on"
+    SHARES_ATTRIBUTE = "shares_attribute"
+    LINKS_TO = "links_to"
+    MENTIONS_HANDLE = "mentions_handle"
+
+
+class ScanStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    COMPLETED_DEGRADED = "completed_degraded"
+    REFUSED = "refused"
+    FAILED = "failed"
+
+
+class LegalBasis(StrEnum):
+    OWN_ASSETS = "own_assets"
+    AUTHORIZED_ENGAGEMENT = "authorized_engagement"
+    RESEARCH_JOURNALISM = "research_journalism"
+    SELF_LOOKUP = "self_lookup"
+    OTHER = "other"
