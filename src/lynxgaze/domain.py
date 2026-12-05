@@ -88,6 +88,8 @@ class FindingKind(StrEnum):
     DNS_RECORDS = "dns_records"
     #: Registration data from RDAP (registrar, dates, status, network block).
     REGISTRATION = "registration"
+    #: Open ports, services and known vulnerabilities seen by an internet scanner.
+    INTERNET_EXPOSURE = "internet_exposure"
 
 
 class Finding(BaseModel):

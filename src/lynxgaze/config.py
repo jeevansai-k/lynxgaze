@@ -123,7 +123,12 @@ class RateLimitSettings(_Strict):
 
     per_second: float = Field(default=1.0, gt=0)
     burst: int = Field(default=2, ge=1)
-    hosts: dict[str, float] = Field(default_factory=dict, description="host -> requests/second")
+    hosts: dict[str, float] = Field(
+        default_factory=lambda: {
+            "api.shodan.io": 1.0,  # Shodan API: 1 request per second
+        },
+        description="host -> requests/second",
+    )
 
 
 def _default_adapters() -> dict[str, AdapterSettings]:
@@ -148,6 +153,12 @@ def _default_adapters() -> dict[str, AdapterSettings]:
         "theHarvester": AdapterSettings(timeout_seconds=600, options={"limit": 500}),
         "dnsrecords": AdapterSettings(timeout_seconds=30, options={"lifetime": 5.0}),
         "rdap": AdapterSettings(timeout_seconds=60, options={"timeout": 20}),
+        # Optional API tools: they run only when their LYNX_SECRET_* key is set.
+        # daily_request_limit is a safety cap against quota overruns and bills.
+        "shodan": AdapterSettings(
+            timeout_seconds=60, options={"daily_request_limit": 100, "domain_lookup": False}
+        ),
+        "censys": AdapterSettings(timeout_seconds=60, options={"daily_request_limit": 100}),
     }
 
 

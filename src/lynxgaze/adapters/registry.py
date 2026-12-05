@@ -6,12 +6,14 @@ from importlib.metadata import entry_points
 
 from lynxgaze.adapters.amass import AmassAdapter
 from lynxgaze.adapters.base import Adapter
+from lynxgaze.adapters.censys import CensysAdapter
 from lynxgaze.adapters.dnsrecords import DnsRecordsAdapter
 from lynxgaze.adapters.holehe import HoleheAdapter
 from lynxgaze.adapters.maigret import MaigretAdapter
 from lynxgaze.adapters.phoneinfo import PhoneInfoAdapter
 from lynxgaze.adapters.rdap import RdapAdapter
 from lynxgaze.adapters.sherlock import SherlockAdapter
+from lynxgaze.adapters.shodan import ShodanAdapter
 from lynxgaze.adapters.theharvester import TheHarvesterAdapter
 from lynxgaze.adapters.whatsmyname import WhatsMyNameAdapter
 from lynxgaze.config import Settings
@@ -31,6 +33,8 @@ BUILTIN_ADAPTERS: tuple[type[Adapter], ...] = (
     TheHarvesterAdapter,
     DnsRecordsAdapter,
     RdapAdapter,
+    ShodanAdapter,
+    CensysAdapter,
 )
 
 
