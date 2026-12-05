@@ -146,6 +146,8 @@ class HealthState(StrEnum):
     DEGRADED = "degraded"
     UNAVAILABLE = "unavailable"
     DISABLED = "disabled"
+    #: An optional tool that needs an API key nobody has provided.
+    NOT_CONFIGURED = "not_configured"
 
 
 class HealthReport(BaseModel):

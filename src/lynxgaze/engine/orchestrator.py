@@ -90,6 +90,8 @@ class ScanOutcome:
     refused_reason: str | None = None
     warnings: list[str] = field(default_factory=list)
     tools: list[ToolOutcome] = field(default_factory=list)
+    #: Optional API tools left out because no key is configured.
+    not_configured: list[str] = field(default_factory=list)
 
 
 def seed_entity_ref(seed: Seed) -> EntityRef:
@@ -141,8 +143,18 @@ class Orchestrator:
                 continue
             if not adapter.settings.enabled or not adapter.can_handle(seed_type):
                 continue
+            if not tools and adapter.missing_secrets():
+                continue  # optional API tool without a key: not part of the scan
             selected.append(adapter)
         return selected
+
+    def not_configured(self, seed_type: SeedType) -> list[str]:
+        """Enabled tools for this seed type that are skipped for lack of an API key."""
+        return [
+            name
+            for name, a in self.adapters.items()
+            if a.settings.enabled and a.can_handle(seed_type) and a.missing_secrets()
+        ]
 
     async def health(self) -> list[HealthReport]:
         reports = []
@@ -224,6 +236,8 @@ class Orchestrator:
             return ScanOutcome(scan_id, ScanStatus.REFUSED, refused_reason=decision.reason)
 
         outcome = ScanOutcome(scan_id, ScanStatus.RUNNING)
+        if not request.tools:
+            outcome.not_configured = self.not_configured(seed.type)
         if decision.warning:
             outcome.warnings.append(decision.warning)
         if not adapters:
@@ -285,7 +299,7 @@ class Orchestrator:
             cached_from: str | None = None
             result: AdapterResult | None = None
 
-            if health.state is HealthState.UNAVAILABLE:
+            if health.state in (HealthState.UNAVAILABLE, HealthState.NOT_CONFIGURED):
                 result = AdapterResult(status=RunStatus.SKIPPED, error=health.detail)
                 cache_key = None
             elif use_cache and health.tool_version and cache_key:

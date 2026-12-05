@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
-from lynxgaze.config import AdapterSettings
+from lynxgaze.config import AdapterSettings, get_secret
 from lynxgaze.domain import (
     AdapterResult,
     HealthReport,
@@ -88,6 +88,10 @@ class Adapter(ABC):
 
     def can_handle(self, seed_type: SeedType) -> bool:
         return seed_type in self.seed_types
+
+    def missing_secrets(self) -> list[str]:
+        """Names of required ``LYNX_SECRET_*`` values that are not set."""
+        return [name for name in self.required_secrets if get_secret(name) is None]
 
     def cache_options(self) -> dict[str, Any]:
         """Options that change the output; part of the cache key."""

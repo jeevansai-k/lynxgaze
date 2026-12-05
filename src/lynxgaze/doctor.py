@@ -151,6 +151,11 @@ async def _adapter_checks(app: AppContext) -> list[Check]:
         if health.state is HealthState.DISABLED:
             checks.append(Check(name, CheckStatus.PASS, "disabled in config"))
             continue
+        if health.state is HealthState.NOT_CONFIGURED:
+            checks.append(
+                Check(name, CheckStatus.PASS, health.detail or "optional, not configured")
+            )
+            continue
         if health.state is not HealthState.HEALTHY:
             checks.append(
                 Check(name, CheckStatus.FAIL, f"{health.state}: {health.detail or 'no detail'}")

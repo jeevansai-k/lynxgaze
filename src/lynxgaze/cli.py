@@ -393,6 +393,10 @@ def scan(
         typer.secho(f"scan {outcome.scan_id}: {outcome.status.value}", fg=color, bold=True)
         for warning in outcome.warnings:
             typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW)
+        if outcome.not_configured:
+            typer.echo(
+                "not run (optional, no API key configured): " + ", ".join(outcome.not_configured)
+            )
         for t in outcome.tools:
             cached = " (cached)" if t.cache_hit else ""
             line = f"  {t.adapter:<10} {t.status.value:<8} {t.findings:>5} findings{cached}"
