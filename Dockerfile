@@ -57,11 +57,25 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH=/app/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     LYNX_DATA_DIR=/data \
+    XDG_CACHE_HOME=/tmp/.cache \
     LYNX_SANDBOX__TOOLS_BIN_DIRS='["/opt/lynx-tools/bin"]'
-# prlimit (util-linux) is part of the base image; it applies per-tool resource limits.
-RUN groupadd --gid 10001 lynx && useradd --uid 10001 --gid lynx --no-create-home --shell /usr/sbin/nologin lynx \
-    && mkdir -p /data && chown lynx:lynx /data \
-    && command -v prlimit
+# Pango, HarfBuzz and a font for PDF reports (WeasyPrint). Packages come over HTTPS;
+# prlimit (util-linux) is already in the base image and applies per-tool limits.
+RUN --mount=type=secret,id=extra_ca,required=false \
+    set -eu; \
+    sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources; \
+    CA_OPT=""; \
+    if [ -s /run/secrets/extra_ca ]; then \
+      cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca.pem; \
+      CA_OPT="-o Acquire::https::CAInfo=/tmp/ca.pem"; fi; \
+    apt-get $CA_OPT update; \
+    apt-get $CA_OPT install -y --no-install-recommends \
+      libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core; \
+    rm -rf /var/lib/apt/lists/* /tmp/ca.pem; \
+    groupadd --gid 10001 lynx; \
+    useradd --uid 10001 --gid lynx --no-create-home --shell /usr/sbin/nologin lynx; \
+    mkdir -p /data && chown lynx:lynx /data; \
+    command -v prlimit
 COPY --from=tools /opt/lynx-tools /opt/lynx-tools
 COPY --from=app /app/.venv /app/.venv
 COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /usr/share/doc/lynxgaze/
