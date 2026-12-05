@@ -9,6 +9,8 @@ Flags used and why:
 * ``--no-recursion``: Maigret otherwise searches usernames it extracts from
   profiles. Lynx Gaze never follows leads from a person automatically.
 * ``--no-autoupdate``: use the site database shipped with the pinned version.
+* ``--exclude-tags``: sites tagged with special-category topics (adult, dating,
+  health, religion) are never checked; see ``lynxgaze.guardrails.sensitive``.
 * Never passed: ``--cloudflare-bypass``, ``--permute``, ``--ai``,
   ``--use-disabled-sites``.
 * ``--`` before the username: a username can never be read as an option.
@@ -42,6 +44,7 @@ from lynxgaze.engine.normalize import (
     parse_list_literal,
     platform_of,
 )
+from lynxgaze.guardrails.sensitive import SENSITIVE_MAIGRET_TAGS, SensitivePolicy
 
 # Base reliabilities (judgment calls; see docs/scoring.md).
 CLAIMED_CONFIDENCE = 0.5
@@ -84,6 +87,8 @@ class MaigretAdapter(SubprocessAdapter):
             str(int(opts.get("retries", 1))),
             "--max-connections",
             str(int(opts.get("max_connections", 50))),
+            "--exclude-tags",
+            ",".join(sorted(SENSITIVE_MAIGRET_TAGS)),
             *site_args,
             "--",
             ensure_argv_safe(username),
@@ -108,11 +113,18 @@ class MaigretAdapter(SubprocessAdapter):
             )
 
         data = report.read_bytes()
-        artifact = ctx.store(data, "report_simple.json", "application/json")
         try:
-            findings, stats = parse_report(json.loads(data), artifact.sha256)
+            raw = json.loads(data)
+            # Remove withheld (sensitive) sites before anything is stored.
+            kept, withheld = filter_report(raw, ctx.policy)
+            if withheld:
+                data = json.dumps(kept, indent=4, ensure_ascii=False).encode("utf-8")
+            artifact = ctx.store(data, "report_simple.json", "application/json")
+            findings, stats = parse_report(kept, artifact.sha256, ctx.policy)
         except (ValueError, TypeError, AttributeError) as exc:
             return self.failed(proc, f"unexpected JSON format: {exc}", ctx, RunStatus.FAILED)
+        if withheld:
+            stats["withheld_sensitive"] = withheld
 
         status = RunStatus.OK if proc.ok else RunStatus.PARTIAL
         error = None
@@ -157,12 +169,47 @@ def _signals(ids: dict[str, Any], seed_username: str) -> dict[str, list[str]]:
     return {k: v for k, v in signals.items() if v}
 
 
+def _entry_platform(entry: dict[str, Any]) -> str:
+    status = entry.get("status") if isinstance(entry.get("status"), dict) else {}
+    url_main = str(entry.get("url_main") or "").strip()
+    url_user = str(entry.get("url_user") or (status or {}).get("url") or "").strip()
+    return platform_of(url_main or url_user)
+
+
+def _entry_tags(entry: dict[str, Any]) -> set[str]:
+    tags: set[str] = set()
+    status = entry.get("status")
+    if isinstance(status, dict):
+        tags.update(str(t) for t in status.get("tags") or [])
+    site = entry.get("site")
+    if isinstance(site, dict):
+        tags.update(str(t) for t in site.get("tags") or [])
+    return tags
+
+
+def is_withheld(entry: dict[str, Any], policy: SensitivePolicy) -> bool:
+    return bool(_entry_tags(entry) & SENSITIVE_MAIGRET_TAGS) or policy.withholds(
+        _entry_platform(entry)
+    )
+
+
+def filter_report(report: dict[str, Any], policy: SensitivePolicy) -> tuple[dict[str, Any], int]:
+    """Drop sites that are withheld by the sensitive-data policy."""
+    if not isinstance(report, dict):
+        raise TypeError(f"expected an object at top level, got {type(report).__name__}")
+    kept = {k: v for k, v in report.items() if not (isinstance(v, dict) and is_withheld(v, policy))}
+    return kept, len(report) - len(kept)
+
+
 def parse_report(
-    report: dict[str, Any], artifact_sha256: str | None = None
+    report: dict[str, Any],
+    artifact_sha256: str | None = None,
+    policy: SensitivePolicy | None = None,
 ) -> tuple[list[Finding], dict[str, int]]:
     """Parse a Maigret ``simple`` JSON report. Raises on format drift."""
     if not isinstance(report, dict):
         raise TypeError(f"expected an object at top level, got {type(report).__name__}")
+    policy = policy or SensitivePolicy()
     findings: list[Finding] = []
     stats = {"sites": 0, "claimed": 0, "similar": 0, "with_profile": 0, "skipped": 0}
     for site_name, entry in report.items():
@@ -172,6 +219,9 @@ def parse_report(
             raise TypeError(f"site {site_name!r}: 'status' is not an object")
         if status.get("status") != "Claimed":
             stats["skipped"] += 1
+            continue
+        if is_withheld(entry, policy):  # defence in depth; filter_report runs first
+            stats["withheld_sensitive"] = stats.get("withheld_sensitive", 0) + 1
             continue
         username = str(entry.get("username") or status.get("username") or "").strip()
         url_user = str(entry.get("url_user") or status.get("url") or "").strip()

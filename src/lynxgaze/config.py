@@ -154,6 +154,9 @@ class Settings(BaseSettings):
     retention_auto_purge: bool = True
     cache_ttl_hours: float = Field(default=24.0, ge=0)
     max_parallel_adapters: int = Field(default=4, ge=1)
+    # Extra platforms (registrable domains) whose results are never stored, on top
+    # of the built-in special-category list in lynxgaze.guardrails.sensitive.
+    withheld_platforms: list[str] = Field(default_factory=list)
     log: LogSettings = Field(default_factory=LogSettings)
     sandbox: SandboxSettings = Field(default_factory=SandboxSettings)
     scope: ScopeSettings = Field(default_factory=ScopeSettings)

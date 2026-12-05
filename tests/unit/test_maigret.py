@@ -9,10 +9,12 @@ from lynxgaze.adapters.maigret import (
     CLAIMED_WITH_PROFILE_CONFIDENCE,
     SIMILAR_CONFIDENCE,
     MaigretAdapter,
+    filter_report,
     parse_report,
 )
 from lynxgaze.config import AdapterSettings, SandboxSettings
 from lynxgaze.domain import FindingKind, Polarity
+from lynxgaze.guardrails.sensitive import SENSITIVE_MAIGRET_TAGS, SensitivePolicy
 from lynxgaze.sandbox import Sandbox
 
 from ..fakes import MAIGRET_JSON
@@ -57,3 +59,22 @@ def test_argv_never_enables_bypass_or_recursion() -> None:
     assert {"--no-recursion", "--no-autoupdate"} <= set(argv)
     assert not {"--cloudflare-bypass", "--permute", "--ai", "--use-disabled-sites"} & set(argv)
     assert argv[-2:] == ["--", "mozilla"]
+
+
+def test_sensitive_sites_are_excluded_and_filtered() -> None:
+    adapter = MaigretAdapter(AdapterSettings(), Sandbox(SandboxSettings()))
+    argv = adapter.build_argv("/bin/maigret", "mozilla", "/tmp/out")
+    assert set(argv[argv.index("--exclude-tags") + 1].split(",")) == SENSITIVE_MAIGRET_TAGS
+    report = _report()
+    report["AdultSite"] = {
+        "url_main": "https://adult.example.com",
+        "url_user": "https://adult.example.com/mozilla",
+        "username": "mozilla",
+        "status": {"status": "Claimed", "tags": ["porn"], "ids": {}},
+    }
+    kept, dropped = filter_report(report, SensitivePolicy(["disqus.com"]))
+    assert dropped == 2  # tagged site + operator-withheld platform
+    assert "AdultSite" not in kept and "Disqus" not in kept
+    findings, stats = parse_report(report)  # parse alone also refuses them
+    assert stats["withheld_sensitive"] == 1
+    assert all(f.attributes["site"] != "AdultSite" for f in findings)

@@ -140,7 +140,7 @@ async def test_real_adapter_retries_a_tool_that_failed_to_start(
         outcome = await Orchestrator(ctx).scan(_request())
         by_tool = {t.adapter: t for t in outcome.tools}
         assert by_tool["sherlock"].status is RunStatus.OK
-        assert by_tool["sherlock"].findings == 462
+        assert by_tool["sherlock"].findings == 461  # one row withheld (7Cups)
         assert "attempt 1: no CSV report (exit 1)" in (by_tool["sherlock"].error or "")
         assert outcome.status is ScanStatus.COMPLETED
     finally:

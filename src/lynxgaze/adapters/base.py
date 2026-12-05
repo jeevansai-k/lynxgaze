@@ -25,6 +25,7 @@ from lynxgaze.domain import (
     Seed,
     SeedType,
 )
+from lynxgaze.guardrails.sensitive import SensitivePolicy
 from lynxgaze.log import redact_text
 from lynxgaze.sandbox import ProcessResult, Sandbox
 from lynxgaze.storage.artifacts import ArtifactStore
@@ -41,7 +42,10 @@ class RunContext:
     workdir: Path
     timeout: float
     options: dict[str, Any] = field(default_factory=dict)
+    policy: SensitivePolicy = field(default_factory=SensitivePolicy)
     stored: list[RawArtifact] = field(default_factory=list)
+    #: Output lines dropped because they named a withheld (sensitive) platform.
+    withheld_lines: int = 0
 
     def store(self, data: bytes, name: str, media_type: str = "text/plain") -> RawArtifact:
         artifact = self.artifacts.put(data, name, media_type)
@@ -49,8 +53,11 @@ class RunContext:
         return artifact
 
     def store_process_output(self, proc: ProcessResult) -> None:
-        self.store(proc.stdout, "stdout", "text/plain")
-        self.store(proc.stderr, "stderr", "text/plain")
+        """Store stdout and stderr, minus lines that name a withheld platform."""
+        for data, name in ((proc.stdout, "stdout"), (proc.stderr, "stderr")):
+            text, dropped = self.policy.filter_lines(data.decode("utf-8", errors="replace"))
+            self.withheld_lines += dropped
+            self.store(text.encode("utf-8") if dropped else data, name, "text/plain")
 
 
 class Adapter(ABC):

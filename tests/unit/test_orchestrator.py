@@ -145,7 +145,7 @@ async def test_full_pipeline_with_real_adapters_and_fake_binaries(
     outcome = await Orchestrator(offline_ctx).scan(_request())
     assert outcome.status is ScanStatus.COMPLETED, outcome.tools
     by_tool = {t.adapter: t for t in outcome.tools}
-    assert by_tool["sherlock"].findings == 462
+    assert by_tool["sherlock"].findings == 461  # one row withheld (7Cups)
     assert by_tool["maigret"].findings == 48
     with offline_ctx.db.session() as s:
         statuses = [a.status for a in s.scalars(select(Assessment))]

@@ -33,6 +33,7 @@ from lynxgaze.domain import (
     SeedType,
 )
 from lynxgaze.engine.normalize import account_display, account_key, platform_of
+from lynxgaze.guardrails.sensitive import SensitivePolicy
 
 # Base reliability of a "Claimed" result (a judgment call; see docs/scoring.md).
 CLAIMED_CONFIDENCE = 0.45
@@ -95,12 +96,16 @@ class SherlockAdapter(SubprocessAdapter):
                 proc, f"{reason}: {proc.stderr_tail()}", ctx, retryable=not proc.timed_out
             )
 
-        data = report.read_bytes()
-        artifact = ctx.store(data, "report.csv", "text/csv")
+        text = report.read_bytes().decode("utf-8", errors="replace")
         try:
-            findings, stats = parse_csv(data.decode("utf-8", errors="replace"), artifact.sha256)
+            # Remove rows about withheld (sensitive) platforms before anything is stored.
+            text, withheld = filter_csv(text, ctx.policy)
+            artifact = ctx.store(text.encode("utf-8"), "report.csv", "text/csv")
+            findings, stats = parse_csv(text, artifact.sha256, ctx.policy)
         except ValueError as exc:
             return self.failed(proc, f"unexpected CSV format: {exc}", ctx, RunStatus.FAILED)
+        if withheld:
+            stats["withheld_sensitive"] = withheld
 
         status = RunStatus.OK if proc.ok else RunStatus.PARTIAL
         error = None
@@ -145,15 +150,40 @@ def mostly_inconclusive(stats: dict[str, int]) -> bool:
     )
 
 
-def parse_csv(
-    text: str, artifact_sha256: str | None = None
-) -> tuple[list[Finding], dict[str, int]]:
-    """Parse a Sherlock CSV report into findings. Raises ValueError on format drift."""
+def _row_platform(row: dict[str, str]) -> str:
+    return platform_of((row.get("url_main") or "").strip() or (row.get("url_user") or "").strip())
+
+
+def _reader(text: str) -> csv.DictReader[str]:
     reader = csv.DictReader(io.StringIO(text))
     header = tuple(reader.fieldnames or ())
     missing = [c for c in EXPECTED_COLUMNS if c not in header]
     if missing:
         raise ValueError(f"missing columns {missing}; got {list(header)}")
+    return reader
+
+
+def filter_csv(text: str, policy: SensitivePolicy) -> tuple[str, int]:
+    """Drop rows about withheld platforms. Returns (csv text, rows dropped)."""
+    reader = _reader(text)
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=list(reader.fieldnames or []), lineterminator="\n")
+    writer.writeheader()
+    dropped = 0
+    for row in reader:
+        if policy.withholds(_row_platform(row)):
+            dropped += 1
+        else:
+            writer.writerow(row)
+    return (out.getvalue() if dropped else text), dropped
+
+
+def parse_csv(
+    text: str, artifact_sha256: str | None = None, policy: SensitivePolicy | None = None
+) -> tuple[list[Finding], dict[str, int]]:
+    """Parse a Sherlock CSV report into findings. Raises ValueError on format drift."""
+    policy = policy or SensitivePolicy()
+    reader = _reader(text)
 
     findings: list[Finding] = []
     stats: dict[str, int] = {"rows": 0}
@@ -169,8 +199,10 @@ def parse_csv(
             stats["blocked_suspected"] = stats.get("blocked_suspected", 0) + 1
         username = (row.get("username") or "").strip()
         url_user = (row.get("url_user") or "").strip()
-        url_main = (row.get("url_main") or "").strip()
-        platform = platform_of(url_main or url_user)
+        platform = _row_platform(row)
+        if policy.withholds(platform):  # defence in depth; filter_csv runs first
+            stats["withheld_sensitive"] = stats.get("withheld_sensitive", 0) + 1
+            continue
         if not username or not platform:
             stats["skipped_rows"] = stats.get("skipped_rows", 0) + 1
             continue

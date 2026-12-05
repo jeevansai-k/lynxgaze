@@ -7,11 +7,13 @@ import pytest
 from lynxgaze.adapters.sherlock import (
     CLAIMED_CONFIDENCE,
     SherlockAdapter,
+    filter_csv,
     mostly_inconclusive,
     parse_csv,
 )
 from lynxgaze.config import AdapterSettings, SandboxSettings
 from lynxgaze.domain import Polarity
+from lynxgaze.guardrails.sensitive import SensitivePolicy
 from lynxgaze.sandbox import Sandbox
 
 from ..fakes import SHERLOCK_CSV
@@ -20,9 +22,11 @@ from ..fakes import SHERLOCK_CSV
 def test_parses_recorded_output() -> None:
     findings, stats = parse_csv(SHERLOCK_CSV.read_text(), "a" * 64)
     by_polarity = Counter(f.polarity for f in findings)
-    # Recorded run: 160 Claimed, 265 Available (75 of them with a blocking HTTP
-    # status such as 403), 37 Unknown/Illegal/WAF.
-    assert by_polarity[Polarity.POSITIVE] == 160
+    # Recorded run: 160 Claimed (one of them on 7Cups, an emotional-support
+    # platform that the sensitive-data policy withholds), 265 Available (75 of them
+    # with a blocking HTTP status such as 403), 37 Unknown/Illegal/WAF.
+    assert by_polarity[Polarity.POSITIVE] == 159
+    assert stats["withheld_sensitive"] == 1
     assert by_polarity[Polarity.NEGATIVE] == 265 - 75
     assert by_polarity[Polarity.INCONCLUSIVE] == 37 + 75
     assert stats["rows"] == 462
@@ -85,3 +89,13 @@ def test_network_failure_is_detected_not_reported_as_success() -> None:
     assert not mostly_inconclusive(healthy)
     _, tiny = parse_csv(_csv(["Unknown"] * 3))  # too few rows to judge
     assert not mostly_inconclusive(tiny)
+
+
+def test_sensitive_platforms_are_removed_before_storage() -> None:
+    text, dropped = filter_csv(SHERLOCK_CSV.read_text(), SensitivePolicy())
+    assert dropped == 1
+    assert "7cups" not in text.lower()
+    assert text.count("\n") == 462  # header + 461 rows
+    # Operators can withhold more platforms, never fewer.
+    _, more = filter_csv(SHERLOCK_CSV.read_text(), SensitivePolicy(["dailymotion.com"]))
+    assert more == 2
