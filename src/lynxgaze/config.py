@@ -161,6 +161,10 @@ def _default_adapters() -> dict[str, AdapterSettings]:
         ),
         "censys": AdapterSettings(timeout_seconds=60, options={"daily_request_limit": 100}),
         "virustotal": AdapterSettings(timeout_seconds=120, options={"daily_request_limit": 450}),
+        # Uploads the image to TinEye: off unless an operator turns it on.
+        "tineye": AdapterSettings(
+            enabled=False, timeout_seconds=120, options={"daily_request_limit": 25, "limit": 50}
+        ),
     }
 
 

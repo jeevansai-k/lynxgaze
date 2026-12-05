@@ -92,6 +92,8 @@ class FindingKind(StrEnum):
     INTERNET_EXPOSURE = "internet_exposure"
     #: A vendor's reputation verdict (e.g. VirusTotal analysis statistics).
     REPUTATION = "reputation"
+    #: A web page where a copy of the seed image was found.
+    IMAGE_MATCH = "image_match"
 
 
 class Finding(BaseModel):
@@ -189,6 +191,8 @@ class RelationshipType(StrEnum):
     HAS_URL = "has_url"
     #: Reported together by a source, without a stated technical link.
     ASSOCIATED_WITH = "associated_with"
+    #: A copy of the seed image appears on this page.
+    APPEARS_AT = "appears_at"
 
 
 class ScanStatus(StrEnum):

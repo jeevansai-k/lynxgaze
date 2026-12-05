@@ -1,8 +1,8 @@
-"""Optional API adapters: Shodan, Censys, VirusTotal (M5).
+"""Optional API adapters: Shodan, Censys, VirusTotal, TinEye (M5).
 
 No API keys were available while writing these, so the mocked responses are
 synthetic, shaped after each vendor's official client (shodan-python,
-censys-sdk-python, vt-py). Live behaviour is untested until a key is
+censys-sdk-python, vt-py, pytineye). Live behaviour is untested until a key is
 configured (see tests/integration).
 """
 
@@ -18,6 +18,7 @@ from lynxgaze.adapters.api import ApiAdapter
 from lynxgaze.adapters.base import RunContext
 from lynxgaze.adapters.censys import CensysAdapter
 from lynxgaze.adapters.shodan import ShodanAdapter
+from lynxgaze.adapters.tineye import TinEyeAdapter
 from lynxgaze.adapters.virustotal import VirusTotalAdapter, url_id
 from lynxgaze.classify import normalize
 from lynxgaze.config import AdapterSettings, RateLimitSettings, SandboxSettings, ScopeDefinition
@@ -25,6 +26,7 @@ from lynxgaze.context import AppContext
 from lynxgaze.domain import (
     HealthState,
     LegalBasis,
+    RelationshipType,
     RunStatus,
     ScanStatus,
     SeedType,
@@ -94,6 +96,14 @@ async def test_without_keys_tools_are_not_configured_and_do_not_degrade_scans(
     )
     assert explicit.tools[0].status is RunStatus.SKIPPED
     assert "LYNX_SECRET_SHODAN_API_KEY" in (explicit.tools[0].error or "")
+
+
+def test_tineye_is_off_by_default_even_with_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    from lynxgaze.config import load_settings
+
+    monkeypatch.setenv("LYNX_SECRET_TINEYE_API_KEY", KEY)
+    assert load_settings().adapter("tineye").enabled is False
+    assert load_settings().adapter("shodan").options["domain_lookup"] is False
 
 
 # -- Shodan ---------------------------------------------------------------------------
@@ -299,6 +309,67 @@ async def test_virustotal_lookup_never_submits(
     url = await adapter.run(normalize("https://example.com/login", SeedType.URL), _ctx(tmp_path))
     assert url.status is RunStatus.OK and url.findings == []  # never analysed: not submitted
     assert seen[1].url.path == "/api/v3/urls/" + url_id("https://example.com/login")
+
+
+# -- TinEye ---------------------------------------------------------------------------
+
+TINEYE = {  # shape: pytineye TinEyeResponse
+    "code": 200,
+    "results": {
+        "matches": [
+            {
+                "domain": "news.example.com",
+                "score": 88.5,
+                "image_url": "https://news.example.com/img.jpg",
+                "backlinks": [
+                    {"backlink": "https://news.example.com/story", "crawl_date": "2026-01-02"}
+                ],
+            },
+            {
+                "domain": "xvideos.com",
+                "score": 70,
+                "backlinks": [{"backlink": "https://xvideos.com/x"}],
+            },
+        ]
+    },
+}
+
+
+async def test_tineye_upload_and_sensitive_filtering(
+    app_ctx: AppContext, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LYNX_SECRET_TINEYE_API_KEY", KEY)
+    image = tmp_path / "photo.png"
+    image.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 64)
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=TINEYE)
+
+    adapter = TinEyeAdapter(AdapterSettings(enabled=True), Sandbox(SandboxSettings()))
+    adapter.transport = _mock(handler)
+    consent.accept(app_ctx.db, app_ctx.operator)
+    outcome = await Orchestrator(app_ctx, {"tineye": adapter}).scan(
+        ScanRequest(
+            normalize(str(image), SeedType.IMAGE), "image provenance check", LegalBasis.OWN_ASSETS
+        )
+    )
+    (tool,) = outcome.tools
+    assert tool.status is RunStatus.OK and tool.findings == 1
+    (req,) = seen
+    assert req.method == "POST" and req.headers["x-api-key"] == KEY
+    assert b'name="image_upload"' in req.content
+    from sqlalchemy import select
+
+    from lynxgaze.storage.models import Entity, RelationshipRow
+
+    with app_ctx.db.session() as s:
+        keys = set(s.scalars(select(Entity.key)))
+        rels = set(s.scalars(select(RelationshipRow.type)))
+    assert "https://news.example.com/story" in keys
+    assert not any("xvideos" in k for k in keys)
+    assert RelationshipType.APPEARS_AT.value in rels
 
 
 # -- budget ---------------------------------------------------------------------------

@@ -77,6 +77,7 @@ def test_doctor_passes_on_a_healthy_install(tmp_path: Path, tools_bin: Path) -> 
         "tool shodan",
         "tool censys",
         "tool virustotal",
+        "tool tineye",
     ):
         assert checks[name]["status"] == "PASS", checks[name]
     assert "0.16.2" in checks["tool sherlock"]["detail"]

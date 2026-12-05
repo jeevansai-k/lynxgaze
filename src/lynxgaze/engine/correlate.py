@@ -54,6 +54,7 @@ _SEED_LINKS: dict[tuple[EntityType, EntityType], RelationshipType] = {
     (EntityType.DOMAIN, EntityType.IP): RelationshipType.ASSOCIATED_WITH,
     (EntityType.DOMAIN, EntityType.ASN): RelationshipType.ASSOCIATED_WITH,
     (EntityType.DOMAIN, EntityType.URL): RelationshipType.HAS_URL,
+    (EntityType.IMAGE, EntityType.URL): RelationshipType.APPEARS_AT,
 }
 
 
