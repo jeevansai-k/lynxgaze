@@ -85,3 +85,46 @@ def test_resolve_binary_prefers_tool_dirs(sandbox: Sandbox, tmp_path: Path) -> N
     tool.chmod(0o755)
     assert sandbox.resolve_binary("mytool") == str(tool)
     assert sandbox.resolve_binary("definitely-not-a-tool-xyz") is None
+
+
+async def test_leftover_background_processes_are_stopped(sandbox: Sandbox, tmp_path: Path) -> None:
+    """A tool that exits but leaves a child holding stdout (like Amass's engine)."""
+    pidfile = tmp_path / "engine.pid"
+    script = f"sleep 300 & echo $! > {pidfile}; echo done"
+    start = time.monotonic()
+    result = await sandbox.run(["/bin/sh", "-c", script], workdir=tmp_path, timeout=60)
+    assert result.ok and not result.timed_out
+    assert b"done" in result.stdout
+    assert time.monotonic() - start < 15
+    child = int(pidfile.read_text())
+    for _ in range(50):
+        try:
+            os.kill(child, 0)
+        except ProcessLookupError:
+            break
+        await asyncio.sleep(0.05)
+    else:
+        pytest.fail("background child outlived the tool run")
+
+
+async def test_daemons_that_leave_the_session_are_stopped(sandbox: Sandbox, tmp_path: Path) -> None:
+    """Amass's engine moves to its own process group; the run marker still finds it."""
+    pidfile = tmp_path / "daemon.pid"
+    script = f"setsid sleep 300 > /dev/null 2>&1 < /dev/null & echo $! > {pidfile}; sleep 0.5"
+    result = await sandbox.run(["/bin/sh", "-c", script], workdir=tmp_path, timeout=60)
+    assert result.ok
+    daemon = int(pidfile.read_text())
+    for _ in range(50):
+        if not _alive_or_zombie(daemon):
+            break
+        await asyncio.sleep(0.1)
+    else:
+        pytest.fail("daemon outlived the tool run")
+
+
+def _alive_or_zombie(pid: int) -> bool:
+    try:
+        status = Path(f"/proc/{pid}/status").read_text()
+    except OSError:
+        return False
+    return "State:\tZ" not in status
