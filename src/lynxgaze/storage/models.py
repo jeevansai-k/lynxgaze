@@ -205,7 +205,13 @@ class ConsentRecord(Base):
 
 
 class AuditEvent(Base):
-    """Append-only audit log. Each row commits to the previous row's hash."""
+    """Append-only audit log. Each row commits to the previous row's hash.
+
+    Personal data (the seed, the stated purpose) is kept in ``sensitive``, outside
+    the hashed payload. The hash covers ``sensitive_digest`` = sha256(salt + data)
+    instead, so retention can erase ``sensitive`` and ``sensitive_salt`` later
+    without breaking the chain; everything else stays tamper-evident.
+    """
 
     __tablename__ = "audit_event"
 
@@ -215,5 +221,26 @@ class AuditEvent(Base):
     action: Mapped[str] = mapped_column(String(64), index=True)
     target: Mapped[str | None] = mapped_column(Text)
     details: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    # Id of the record the event is about (e.g. a scan id), for redaction.
+    subject_ref: Mapped[str | None] = mapped_column(String(64), index=True)
+    sensitive: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
+    sensitive_salt: Mapped[str | None] = mapped_column(String(64))
+    sensitive_digest: Mapped[str | None] = mapped_column(String(64))
+    redacted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     prev_hash: Mapped[str] = mapped_column(String(64), unique=True)
     hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+
+class AdapterState(Base):
+    """Circuit-breaker state per adapter, shared by every scan."""
+
+    __tablename__ = "adapter_state"
+
+    adapter: Mapped[str] = mapped_column(String(64), primary_key=True)
+    consecutive_failures: Mapped[int] = mapped_column(Integer, default=0)
+    opened_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_status: Mapped[str | None] = mapped_column(String(32))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    last_failure_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_success_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
