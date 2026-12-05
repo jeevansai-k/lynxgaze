@@ -1,0 +1,8 @@
+Lynx Gaze
+Copyright 2026 Jeevansaik
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Lynx Gaze orchestrates third-party tools as separate programs. Those tools are
+not part of this product's source code and keep their own licenses. See
+THIRD_PARTY_NOTICES.md for the list, versions, licenses and source locations.
