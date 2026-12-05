@@ -1,0 +1,41 @@
+# Ethics and lawful use
+
+Lynx Gaze is built for security teams, investigators, journalists and researchers
+who have a lawful reason to look at publicly available information. The controls
+below are part of the product, not optional extras.
+
+## What Lynx Gaze will not do
+
+* Bypass authentication, CAPTCHAs, paywalls or bot protection (Maigret's
+  `--cloudflare-bypass` is never passed).
+* Use leaked credentials, breach dumps, combo lists or infostealer logs
+  (theHarvester's credential and stealer sources are blocked in code, M4).
+* Trigger password-reset or account-recovery flows (Holehe always runs with
+  `--no-password-recovery`, M3).
+* Access private accounts or non-public systems.
+* Turn a person's name into username guesses, run face recognition, track
+  location, or re-scan people on a schedule.
+* Automatically follow leads from a person-centric seed (username, email, phone,
+  name, image). Each follow-up is a deliberate, audited action.
+
+## Built-in controls
+
+* **Terms acceptance** before first use (`lynx init`), versioned and audited.
+* **Purpose and legal basis** recorded for every scan.
+* **Scope**: domain, IP and URL seeds must match a configured, unexpired scope
+  (an organization's own assets or a signed engagement) unless the operator
+  explicitly switches to permissive mode, which is flagged.
+* **Audit log**: every scan, export, deletion and settings change is appended to
+  a hash-chained log. `lynx audit verify` detects edits and deletions.
+* **Retention**: results are deleted after `retention_days` (default 30).
+* **Unverified by default**: a username found by one tool is a lead, not a fact,
+  and the same handle on two sites is never presented as the same person.
+
+## Law
+
+You are responsible for lawful use. Depending on where you and the people whose
+data you process are, this may include India's Digital Personal Data Protection
+Act 2023 and Information Technology Act 2000, the EU and UK GDPR, and computer
+misuse laws. Note, for example, that the DPDP Act's exemption for publicly
+available data covers data made public by the person themselves, not data made
+public by others. This document is not legal advice; ask counsel for your case.
