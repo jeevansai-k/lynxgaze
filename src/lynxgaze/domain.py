@@ -55,6 +55,8 @@ class EntityType(StrEnum):
     PERSON_NAME = "person_name"
     ORGANIZATION = "organization"
     IMAGE = "image"
+    ASN = "asn"
+    NETBLOCK = "netblock"
 
 
 class Seed(BaseModel):
@@ -80,6 +82,12 @@ class FindingKind(StrEnum):
     SIMILAR_ACCOUNT = "similar_account"
     #: Facts derived offline from the phone numbering plan (region, line type).
     PHONE_NUMBER_INFO = "phone_number_info"
+    #: A hostname, IP, URL or ASN reported for a domain by an enumeration tool.
+    ASSET_DISCOVERED = "asset_discovered"
+    #: Live DNS answers for a name or address.
+    DNS_RECORDS = "dns_records"
+    #: Registration data from RDAP (registrar, dates, status, network block).
+    REGISTRATION = "registration"
 
 
 class Finding(BaseModel):
@@ -161,6 +169,20 @@ class RelationshipType(StrEnum):
     SHARES_ATTRIBUTE = "shares_attribute"
     LINKS_TO = "links_to"
     MENTIONS_HANDLE = "mentions_handle"
+    # Infrastructure (M4)
+    HAS_SUBDOMAIN = "has_subdomain"
+    RESOLVES_TO = "resolves_to"
+    ALIAS_OF = "alias_of"
+    USES_NAMESERVER = "uses_nameserver"
+    MAIL_HANDLED_BY = "mail_handled_by"
+    REVERSE_DNS = "reverse_dns"
+    IN_NETBLOCK = "in_netblock"
+    HOSTED_IN_ASN = "hosted_in_asn"
+    REGISTERED_WITH = "registered_with"
+    ALLOCATED_TO = "allocated_to"
+    HAS_URL = "has_url"
+    #: Reported together by a source, without a stated technical link.
+    ASSOCIATED_WITH = "associated_with"
 
 
 class ScanStatus(StrEnum):

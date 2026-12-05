@@ -74,3 +74,40 @@ def test_non_distinctive_shared_values_are_ignored() -> None:
     ]
     result = correlate(SEED, many, METHOD)
     assert _edges(result, RelationshipType.SHARES_ATTRIBUTE) == []
+
+
+def test_domain_seed_links_and_typed_relations() -> None:
+    domain = EntityRef(EntityType.DOMAIN, "example.com", "example.com")
+    host = FindingRecord(
+        entity_type=EntityType.HOSTNAME,
+        entity_key="www.example.com",
+        entity_display="www.example.com",
+        adapter="a",
+        kind=FindingKind.ASSET_DISCOVERED,
+        polarity=Polarity.POSITIVE,
+        confidence=0.8,
+        attributes={
+            "relations": [{"type": "resolves_to", "entity_type": "ip", "key": "192.0.2.1"}]
+        },
+    )
+    apex = FindingRecord(
+        entity_type=EntityType.DOMAIN,
+        entity_key="example.com",
+        entity_display="example.com",
+        adapter="a",
+        kind=FindingKind.DNS_RECORDS,
+        polarity=Polarity.POSITIVE,
+        confidence=0.95,
+        attributes={
+            "relations": [
+                {"type": "uses_nameserver", "entity_type": "hostname", "key": "ns1.example.net"}
+            ]
+        },
+    )
+    result = correlate(domain, [host, apex], {"a": "dns"})
+    edges = {(e.src.key, e.type.value, e.dst.key) for e in result.edges}
+    assert edges == {
+        ("example.com", "has_subdomain", "www.example.com"),
+        ("www.example.com", "resolves_to", "192.0.2.1"),
+        ("example.com", "uses_nameserver", "ns1.example.net"),
+    }  # no self-edge from the seed to its own apex finding

@@ -11,6 +11,11 @@ Relationships produced:
 * account <-> account: ``shares_attribute`` when two accounts show the same
   profile link, display name or avatar hash. This is a hint for an analyst, never
   a claim that one person owns both.
+* seed -> discovered asset, by type: a domain ``has_subdomain`` hostnames, and is
+  ``associated_with`` IPs and ASNs a source reported for it; an email is
+  ``registered_on`` accounts.
+* typed relations an adapter states explicitly in ``attributes["relations"]``,
+  e.g. hostname ``resolves_to`` IP, domain ``uses_nameserver`` hostname.
 """
 
 from __future__ import annotations
@@ -40,6 +45,16 @@ class FindingRecord:
     polarity: Polarity
     confidence: float
     attributes: Mapping[str, Any] = field(default_factory=dict)
+
+
+_SEED_LINKS: dict[tuple[EntityType, EntityType], RelationshipType] = {
+    (EntityType.USERNAME, EntityType.ACCOUNT): RelationshipType.HANDLE_FOUND_ON,
+    (EntityType.EMAIL, EntityType.ACCOUNT): RelationshipType.REGISTERED_ON,
+    (EntityType.DOMAIN, EntityType.HOSTNAME): RelationshipType.HAS_SUBDOMAIN,
+    (EntityType.DOMAIN, EntityType.IP): RelationshipType.ASSOCIATED_WITH,
+    (EntityType.DOMAIN, EntityType.ASN): RelationshipType.ASSOCIATED_WITH,
+    (EntityType.DOMAIN, EntityType.URL): RelationshipType.HAS_URL,
+}
 
 
 @dataclass(frozen=True)
@@ -89,12 +104,8 @@ def correlate(
             continue
         ref = EntityRef(etype, key, displays[(etype, key)])
         assessments[ref] = result
-        if etype is EntityType.ACCOUNT:
-            link = (
-                RelationshipType.REGISTERED_ON
-                if seed.type is EntityType.EMAIL
-                else RelationshipType.HANDLE_FOUND_ON
-            )
+        link = _SEED_LINKS.get((seed.type, etype))
+        if link is not None and (etype, key) != (seed.type, seed.key):
             edges.append(Edge(seed, ref, link, result.score))
         for f in items:
             if f.polarity is not Polarity.POSITIVE:
@@ -128,6 +139,36 @@ def correlate(
                 shared[("name", " ".join(name.casefold().split()))].add(ref)
             for digest in signals.get("hashes", []):
                 shared[("avatar_hash", digest)].add(ref)
+
+    # Typed relations stated by adapters (second pass: targets may be assessed too).
+    known: dict[tuple[EntityType, str], EntityRef] = {(seed.type, seed.key): seed}
+    known.update({(r.type, r.key): r for r in assessments})
+    for (etype, key), items in grouped.items():
+        source = known.get((etype, key))
+        if source is None or (source not in assessments and source != seed):
+            continue
+        for f in items:
+            if f.polarity is not Polarity.POSITIVE:
+                continue
+            for rel in f.attributes.get("relations") or []:
+                target_type = EntityType(rel["entity_type"])
+                target_key = str(rel["key"])
+                rel_target = known.get((target_type, target_key))
+                if rel_target is None:
+                    rel_target = extras.setdefault(
+                        (target_type, target_key),
+                        EntityRef(target_type, target_key, str(rel.get("display") or target_key)),
+                    )
+                    known[(target_type, target_key)] = rel_target
+                edges.append(
+                    Edge(
+                        source,
+                        rel_target,
+                        RelationshipType(rel["type"]),
+                        f.confidence,
+                        {"via": f.adapter},
+                    )
+                )
 
     for (attribute, value), refs in sorted(shared.items()):
         if not 2 <= len(refs) <= MAX_ACCOUNTS_PER_SHARED_VALUE:
