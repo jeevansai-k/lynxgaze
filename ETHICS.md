@@ -29,6 +29,10 @@ below are part of the product, not optional extras.
 * Keep domain or network contact details. RDAP registrant, admin, technical and
   abuse contact cards are dropped before storage; only the registrar or the
   network's organization is kept.
+* Upload images or submit URLs to third parties without an explicit choice.
+  TinEye uploads the image, so it is off by default even with a key.
+  VirusTotal is used for lookups only; nothing is submitted, because
+  submissions are shared with VirusTotal's community.
 * Look up who owns a phone number. Phone seeds get offline numbering-plan facts
   only.
 * Access private accounts or non-public systems.

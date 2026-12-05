@@ -79,9 +79,15 @@ Set `pinned_version` to the version in `tools/<name>.in`; `lynx doctor` warns
 when the installed version differs.
 
 `SubprocessAdapter.health()` finds the binary and runs `--version`; override
-`version_args` or `parse_version` if the tool differs. Adapters that call an
-HTTP API subclass `Adapter` and implement `health()` themselves (M5 adds a
-shared rate-limited HTTP client).
+`version_args` or `parse_version` if the tool differs. Keyless HTTP adapters
+(such as `rdap`) subclass `Adapter` and implement `health()` themselves.
+
+Adapters for commercial APIs subclass `lynxgaze.adapters.api.ApiAdapter`: set
+`required_secrets` (e.g. `("SHODAN_API_KEY",)`, read from
+`LYNX_SECRET_SHODAN_API_KEY`), send every request through `self.request(...)`
+(rate limit, daily budget, `Retry-After`), and use `check_status` and
+`error_result`. Without the key the adapter reports `not_configured` and the
+engine leaves it out of scans.
 
 ## Entity keys
 

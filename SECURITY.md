@@ -18,6 +18,8 @@ return. The main threats and controls:
 | Hostile content in tool output | Raw output is stored as bytes and shown as text; HTML reports are rendered with autoescaping and a strict Content-Security-Policy; only http(s) URLs become links; the PDF renderer is not allowed to fetch any external resource |
 | Deleted data lingering on disk | SQLite runs with `secure_delete` and the write-ahead log is checkpointed after purges and erasures |
 | Secret leakage | Secrets come only from `LYNX_SECRET_*` environment variables, are never written to config, and are redacted from logs and stored command lines |
+| API keys in URLs | Shodan takes its key as a URL parameter; keys never enter stored responses, and errors pass through secret redaction (tested with a failing request whose message contains the URL) |
+| Runaway API costs | Per-tool daily request budgets in the database and per-host rate limits |
 | Tampering with history | Hash-chained audit log (`lynx audit verify`) |
 | A tool leaving processes behind | Each run's environment carries a unique marker; when the tool exits, its process group and every process still carrying the marker are stopped (Amass's engine daemonizes and would otherwise keep running and listening on 127.0.0.1:4000) |
 | A tool updating itself | Tools run with a `pip` shim first on their PATH that refuses installs (Holehe tries to `pip install --upgrade` itself when PyPI has a newer release); the attempt is reported as a failure |

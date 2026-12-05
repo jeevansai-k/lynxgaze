@@ -3,6 +3,29 @@
 All notable changes. Versions follow semantic versioning; before 1.0, minor
 versions may change the database schema (migrations run automatically).
 
+## 0.5.0 (2026-12-05) — M5: optional API tools
+
+### Added
+- Shodan (IP hosts with `minify`, so no raw banners; domains with
+  `domain_lookup: true`), Censys Platform v3 (IP hosts), VirusTotal v3 (domain,
+  IP and URL lookups; never submits), and TinEye (image search; off by default
+  because it uploads the image).
+- Keys only from `LYNX_SECRET_*`; tools without a key report `not_configured`,
+  are left out of scans and do not degrade them.
+- Daily request budgets per API tool (`daily_request_limit`, stored in the new
+  `api_usage` table), default per-host rates (VirusTotal 4/minute), and
+  `Retry-After` handling.
+- Stored API responses are reduced: no banners, certificates, WHOIS text,
+  coordinates or per-engine results; TinEye matches on sensitive platforms are
+  withheld.
+
+### Database
+- Migration `0003`: `api_usage` table.
+
+### Not verified
+- No API keys were available: the four adapters are tested against mocked
+  responses shaped after the vendors' official clients only.
+
 ## 0.4.0 (2026-12-05) — M4: domain and IP seeds
 
 ### Added

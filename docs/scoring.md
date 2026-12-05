@@ -22,10 +22,15 @@ labelled set of recorded results; until then, treat the score as a ranking aid.
 | theHarvester | hostname, by number of its sources (1 → 0.4, +0.1 each, max 0.7); URL, ASN | 0.40–0.70; 0.40 |
 | theHarvester | IP reported for the domain (often reverse-IP data, shared hosting) | 0.30 |
 | dnsrecords, rdap | live DNS answer; registry data | 0.95 |
+| Shodan, Censys | open ports and services seen by the scanner | 0.85 |
+| VirusTotal | reputation data for the seed | 0.90 |
+| TinEye | page showing a copy of the image | 0.80 |
 
 Methodologies (for the same-method discount): `username-probe` (Sherlock,
 Maigret, WhatsMyName), `resolved-enumeration` (Amass), `passive-aggregation`
-(theHarvester), `dns`, `rdap`, `email-registration-probe`, `numbering-plan`.
+(theHarvester), `dns`, `rdap`, `internet-scan` (Shodan, Censys), `reputation`
+(VirusTotal), `reverse-image-search` (TinEye), `email-registration-probe`,
+`numbering-plan`.
 | any | absent / inconclusive | 0.00 |
 
 ## Combining findings

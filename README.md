@@ -8,7 +8,7 @@ graph, scores how much the tools agree, and writes one report. Guardrails are
 built in: terms acceptance, a recorded purpose for every scan, authorized
 scopes, a tamper-evident audit log and a retention limit.
 
-**Status: milestone M4 (0.4.0).** The plan,
+**Status: milestone M5 (0.5.0).** The plan,
 the verified tool inventory and the roadmap are in [docs/PLAN.md](docs/PLAN.md).
 Read [ETHICS.md](ETHICS.md) before use.
 
@@ -55,9 +55,30 @@ To install the tools somewhere else, pass another prefix and set
 | username | Sherlock, Maigret, WhatsMyName (off by default) | WhatsMyName's dataset was archived on 2026-11-09; enable it with `adapters.whatsmyname.enabled: true` or `LYNX_ADAPTERS__WHATSMYNAME__ENABLED=true` |
 | email | Holehe | Always with `--no-password-recovery`; its positives are weak evidence |
 | phone | phoneinfo | Offline numbering-plan facts only (region, line type, original carrier, time zones); no reverse lookup |
-| domain | Amass, theHarvester, dnsrecords, rdap | Must be inside an active scope. Passive only: Amass `-rigid`, theHarvester restricted to passive keyless infrastructure sources; discovered hosts are never contacted |
-| IP | dnsrecords (PTR), rdap | Must be inside an active scope (CIDR) |
-| URL, image, name | none yet | Classified, policy-checked and audited |
+| domain | Amass, theHarvester, dnsrecords, rdap (+ VirusTotal, Shodan with keys) | Must be inside an active scope. Passive only: Amass `-rigid`, theHarvester restricted to passive keyless infrastructure sources; discovered hosts are never contacted |
+| IP | dnsrecords (PTR), rdap (+ Shodan, Censys, VirusTotal with keys) | Must be inside an active scope (CIDR) |
+| URL | VirusTotal (with key) | Lookup only; nothing is submitted |
+| image | TinEye (with key, off by default) | Uploads the image to TinEye; enable explicitly |
+| name | none | Classified, policy-checked and audited |
+
+### Optional API keys
+
+Shodan, Censys, VirusTotal and TinEye run only when their key is set, as an
+environment variable (never in the config file):
+
+```bash
+export LYNX_SECRET_SHODAN_API_KEY=...       # IP hosts; domains with domain_lookup: true
+export LYNX_SECRET_CENSYS_API_TOKEN=...     # Censys Platform personal access token
+export LYNX_SECRET_VIRUSTOTAL_API_KEY=...
+export LYNX_SECRET_TINEYE_API_KEY=...       # also set adapters.tineye.enabled: true
+```
+
+Without a key a tool shows as `not_configured` in `lynx tools`, is left out of
+scans, and does not mark scans as degraded. Docker Compose passes these
+variables through from your shell. Each API tool has a `daily_request_limit`
+(default: Shodan 100, Censys 100, VirusTotal 450, TinEye 25) and VirusTotal is
+limited to 4 requests per minute, so a scan cannot run up a bill or exceed a
+free quota.
 
 Results on adult, dating, health, religious and political platforms are never
 collected or stored, by any tool (see [ETHICS.md](ETHICS.md)).
@@ -165,9 +186,13 @@ The offline tests drive the real adapters with fake tool binaries that replay
 recorded output (`tests/fixtures/`), including crashes, hangs and changed
 output formats.
 
-## Known limitations (M4)
+## Known limitations (M5)
 
-* URL, image and name seeds run no tools yet.
+* The Shodan, Censys, VirusTotal and TinEye adapters were built from the vendors'
+  official client libraries and tested against mocked responses only: no API
+  keys were available. Live behaviour is untested until you add a key
+  (`uv run pytest -m network` then runs one request per tool).
+* Name seeds run no tools; images only with TinEye (ExifTool arrives in M7).
 * Discovered hosts and IPs are not scanned further: one level of in-scope
   follow-up for infrastructure seeds (planned in docs/PLAN.md) is not built yet.
 * Amass's collection engine listens on 127.0.0.1:4000, so only one Amass run can

@@ -28,6 +28,14 @@ and its corresponding source (the commit above) or a written offer for it.
 
 Tools planned for later milestones include ExifTool (Perl Artistic or GPL).
 
+## External services
+
+Shodan, Censys, VirusTotal and TinEye are commercial services used through
+their public HTTP APIs with your own keys, under their terms of service. No
+code from their client libraries is included; the endpoints and request formats
+were taken from shodan-python (MIT), censys-sdk-python (MIT), vt-py (Apache-2.0)
+and pytineye (MIT) and reimplemented with httpx.
+
 ## Data
 
 | Data | Version | Licence | Source |

@@ -46,7 +46,9 @@ circuit_breaker:
 rate_limit:                # for adapters that make HTTP requests themselves
   per_second: 1.0
   burst: 2
-  hosts: {}                # e.g. {api.example.com: 0.5}
+  hosts:                   # requests/second for specific hosts
+    www.virustotal.com: 0.0667   # VirusTotal public API: 4 per minute
+    api.shodan.io: 1.0
 
 scope:
   # strict: domain/ip/url seeds must match an active scope below.
@@ -115,4 +117,27 @@ adapters:
       # nameservers: [9.9.9.9]
   rdap:                    # registrar, dates, network block; contact cards are dropped
     enabled: true
+  # Optional API tools. Each runs only when its key is set in the environment:
+  #   LYNX_SECRET_SHODAN_API_KEY, LYNX_SECRET_CENSYS_API_TOKEN,
+  #   LYNX_SECRET_VIRUSTOTAL_API_KEY, LYNX_SECRET_TINEYE_API_KEY
+  # daily_request_limit is a safety cap against quota overruns and bills.
+  shodan:
+    enabled: true
+    options:
+      daily_request_limit: 100
+      domain_lookup: false     # /dns/domain costs query credits (paid plans)
+  censys:
+    enabled: true
+    options:
+      daily_request_limit: 100
+      # organization_id: "..."  # bill a Censys organization instead of the free wallet
+  virustotal:                  # lookups only; nothing is ever submitted
+    enabled: true
+    options:
+      daily_request_limit: 450   # the public API allows 500/day and 4/minute
+  tineye:                      # uploads the image to TinEye: off unless you turn it on
+    enabled: false
+    options:
+      daily_request_limit: 25
+      limit: 50
 
