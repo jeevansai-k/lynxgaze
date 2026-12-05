@@ -1,0 +1,30 @@
+# One command to build and use Lynx Gaze:
+#   docker compose build
+#   docker compose run --rm lynx init                 # accept the terms once
+#   docker compose run --rm lynx scan <username> -p "<purpose>" -l <legal-basis>
+#
+# Results, raw tool output and the audit log live in the `lynx-data` volume.
+# Optional: put a lynxgaze.yaml next to this file and uncomment the config mount.
+services:
+  lynx:
+    build: .
+    image: lynxgaze:0.1.0
+    init: true
+    stdin_open: true
+    tty: true
+    environment:
+      LYNX_OPERATOR: ${LYNX_OPERATOR:-analyst}
+      # LYNX_CONFIG: /config/lynxgaze.yaml
+    volumes:
+      - lynx-data:/data
+      # - ./lynxgaze.yaml:/config/lynxgaze.yaml:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: 4g
+
+volumes:
+  lynx-data:

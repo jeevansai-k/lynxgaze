@@ -1,0 +1,72 @@
+# syntax=docker/dockerfile:1.7
+#
+# Lynx Gaze image: the CLI plus every pinned tool, each in its own virtualenv.
+#
+#   docker compose build
+#   docker compose run --rm lynx init
+#
+# Behind a TLS-intercepting proxy, pass its CA certificate as a build secret:
+#   docker build --secret id=extra_ca,src=/path/to/ca.crt .
+
+ARG PYTHON_IMAGE=python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.11.32@sha256:df4cae8f3a96d175e2e5f992e597550000edbe78fdc2594d5cd8de1a217f504c
+
+FROM ${UV_IMAGE} AS uv
+
+FROM ${PYTHON_IMAGE} AS base
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PYTHON=/usr/local/bin/python3.13
+COPY --from=uv /uv /usr/local/bin/uv
+
+# --- third-party tools (separate virtualenvs, hash-locked) ----------------------
+FROM base AS tools
+COPY tools/ /build/tools/
+COPY scripts/install-tools.sh /build/scripts/install-tools.sh
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then \
+      cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca.pem; \
+      export SSL_CERT_FILE=/tmp/ca.pem; fi; \
+    /build/scripts/install-tools.sh /opt/lynx-tools
+
+# --- Lynx Gaze itself ------------------------------------------------------------
+FROM base AS app
+WORKDIR /app
+COPY pyproject.toml uv.lock README.md LICENSE NOTICE ./
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then \
+      cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca.pem; \
+      export SSL_CERT_FILE=/tmp/ca.pem; fi; \
+    uv sync --locked --no-dev --no-install-project
+COPY src ./src
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then \
+      cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca.pem; \
+      export SSL_CERT_FILE=/tmp/ca.pem; fi; \
+    uv sync --locked --no-dev --no-editable
+
+# --- runtime ------------------------------------------------------------------------
+FROM ${PYTHON_IMAGE} AS runtime
+LABEL org.opencontainers.image.title="Lynx Gaze" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.source="https://github.com/jeevansai-k/lynxgaze"
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH=/app/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    LYNX_DATA_DIR=/data \
+    LYNX_SANDBOX__TOOLS_BIN_DIRS='["/opt/lynx-tools/bin"]'
+# prlimit (util-linux) is part of the base image; it applies per-tool resource limits.
+RUN groupadd --gid 10001 lynx && useradd --uid 10001 --gid lynx --no-create-home --shell /usr/sbin/nologin lynx \
+    && mkdir -p /data && chown lynx:lynx /data \
+    && command -v prlimit
+COPY --from=tools /opt/lynx-tools /opt/lynx-tools
+COPY --from=app /app/.venv /app/.venv
+COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /usr/share/doc/lynxgaze/
+USER lynx
+WORKDIR /data
+VOLUME ["/data"]
+ENTRYPOINT ["lynx"]
+CMD ["--help"]
