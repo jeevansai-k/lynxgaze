@@ -144,6 +144,8 @@ def _default_adapters() -> dict[str, AdapterSettings]:
         ),
         "holehe": AdapterSettings(timeout_seconds=300, options={"site_timeout": 10}),
         "phoneinfo": AdapterSettings(timeout_seconds=30, retries=0),
+        "amass": AdapterSettings(timeout_seconds=1200, options={"idle_timeout_minutes": 3}),
+        "theHarvester": AdapterSettings(timeout_seconds=600, options={"limit": 500}),
         "dnsrecords": AdapterSettings(timeout_seconds=30, options={"lifetime": 5.0}),
         "rdap": AdapterSettings(timeout_seconds=60, options={"timeout": 20}),
     }

@@ -210,3 +210,59 @@ def fake_holehe(bin_dir: Path, mode: str = "ok") -> Path:
         print(open({str(HOLEHE_STDOUT)!r}).read(), end="")
         """,
     )
+
+
+AMASS_DB = FIXTURES / "amass" / "owasp-org-5.1.3.db"
+HARVEST_JSONL = FIXTURES / "theharvester" / "example-com-5.0.0.jsonl"
+
+
+def fake_amass(bin_dir: Path, mode: str = "ok") -> Path:
+    """An `amass` that, like the real one, leaves a background engine running."""
+    return write_script(
+        bin_dir / "amass",
+        f"""
+        import os, shutil, subprocess, sys
+        args = sys.argv[1:]
+        if args == ["-version"]:
+            print("v5.1.3"); sys.exit(0)
+        for banned in ("-active", "-brute", "-alts"):
+            if banned in args:
+                print("banned flag " + banned, file=sys.stderr); sys.exit(9)
+        if "-rigid" not in args:
+            print("missing -rigid", file=sys.stderr); sys.exit(9)
+        if {mode!r} == "crash":
+            print("engine failed to start", file=sys.stderr); sys.exit(1)
+        conf = os.path.join(os.environ["HOME"], ".config", "amass")
+        os.makedirs(conf, exist_ok=True)
+        shutil.copy({str(AMASS_DB)!r}, os.path.join(conf, "asset.db"))
+        log = os.path.join(conf, "session-test.log")
+        open(log, "w").write('{{"msg":"relationship discovered"}}\\n')
+        # The real enum starts an engine that keeps running and holds stdout.
+        subprocess.Popen(["sleep", "300"])
+        print("done")
+        """,
+    )
+
+
+def fake_theharvester(bin_dir: Path, mode: str = "ok") -> Path:
+    return write_script(
+        bin_dir / "theHarvester",
+        f"""
+        import os, shutil, sys
+        args = sys.argv[1:]
+        if args == ["-h"]:
+            print("* theHarvester 5.0.0 *"); sys.exit(0)
+        active = ("-c", "--dns-brute", "-t", "--take-over", "--screenshot", "-a", "--api-scan",
+                  "--vhost", "-n", "--dns-lookup", "-r", "--dns-resolve", "-s", "--shodan")
+        for banned in active:
+            if banned in args:
+                print("active flag " + banned, file=sys.stderr); sys.exit(9)
+        if "-p" in args:
+            path = os.path.join(os.environ["HOME"], ".theHarvester", "proxies.yaml")
+            print("proxy config: " + open(path).read().replace(chr(10), " "), file=sys.stderr)
+        prefix = args[args.index("-f") + 1]
+        if {mode!r} == "crash":
+            sys.exit(1)
+        shutil.copy({str(HARVEST_JSONL)!r}, prefix + ".jsonl")
+        """,
+    )

@@ -16,7 +16,14 @@ from lynxgaze.cli import app
 from lynxgaze.config import load_settings
 from lynxgaze.storage.db import Database
 
-from ..fakes import fake_holehe, fake_maigret, fake_sherlock, write_script
+from ..fakes import (
+    fake_amass,
+    fake_holehe,
+    fake_maigret,
+    fake_sherlock,
+    fake_theharvester,
+    write_script,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 runner = CliRunner()
@@ -29,7 +36,9 @@ def _config(tmp_path: Path, tools_bin: Path, extra: str = "") -> Path:
         f"sandbox:\n  tools_bin_dirs: [{tools_bin}]\n"
         f"adapters:\n  sherlock:\n    binary: {tools_bin / 'sherlock'}\n"
         f"  maigret:\n    binary: {tools_bin / 'maigret'}\n"
-        f"  holehe:\n    binary: {tools_bin / 'holehe'}\n{extra}"
+        f"  holehe:\n    binary: {tools_bin / 'holehe'}\n"
+        f"  amass:\n    binary: {tools_bin / 'amass'}\n"
+        f"  theHarvester:\n    binary: {tools_bin / 'theHarvester'}\n{extra}"
     )
     return cfg
 
@@ -43,6 +52,8 @@ def test_doctor_passes_on_a_healthy_install(tmp_path: Path, tools_bin: Path) -> 
     fake_sherlock(tools_bin)
     fake_maigret(tools_bin)
     fake_holehe(tools_bin)
+    fake_amass(tools_bin)
+    fake_theharvester(tools_bin)
     cfg = _config(tmp_path, tools_bin)
     runner.invoke(app, ["init", "-c", str(cfg), "--accept-terms"])
     code, checks = _doctor(cfg)
@@ -59,6 +70,10 @@ def test_doctor_passes_on_a_healthy_install(tmp_path: Path, tools_bin: Path) -> 
         "tool holehe",
         "tool phoneinfo",
         "tool whatsmyname",
+        "tool amass",
+        "tool theHarvester",
+        "tool dnsrecords",
+        "tool rdap",
     ):
         assert checks[name]["status"] == "PASS", checks[name]
     assert "0.16.2" in checks["tool sherlock"]["detail"]
@@ -96,6 +111,10 @@ def test_pinned_versions_match_tool_locks() -> None:
     for cls in BUILTIN_ADAPTERS:
         if not issubclass(cls, SubprocessAdapter):
             continue  # libraries and datasets are pinned elsewhere (uv.lock, data.lock)
+        binaries = (ROOT / "tools" / "binaries.lock").read_text()
+        if f"\n{cls.name} " in binaries:
+            assert f"/v{cls.pinned_version}/" in binaries, cls.name  # release URL pins the version
+            continue
         if (ROOT / "tools" / f"{cls.name}.src").exists():
             continue  # pinned to a git commit; see test_tool_sources_are_commit_pinned
         spec = (ROOT / "tools" / f"{cls.name}.in").read_text().strip()

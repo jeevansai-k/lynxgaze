@@ -1,0 +1,2 @@
+# theHarvester is not on PyPI (the PyPI name holds an unrelated 0.0.1 placeholder).
+git+https://github.com/laramies/theHarvester@68795778ae45529921457023e94c5cc3238abfdf

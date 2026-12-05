@@ -96,3 +96,23 @@ adapters:
       site_timeout: 10
   phoneinfo:               # phone seeds; offline numbering-plan facts only
     enabled: true
+  # Domain and IP seeds (must match an active scope above).
+  amass:                   # passive, -rigid (never leaves the domain); reads its asset DB
+    enabled: true
+    timeout_seconds: 1200
+    options:
+      idle_timeout_minutes: 3   # stop after this many minutes without new results
+  theHarvester:            # only passive, keyless infrastructure sources can be used
+    enabled: true
+    timeout_seconds: 600
+    options:
+      limit: 500
+      # sources: [crtsh, certspotter, thc]   # subset of the built-in allowlist
+  dnsrecords:              # A/AAAA/NS/MX/CAA/SOA/TXT/DMARC of the seed only; PTR for IPs
+    enabled: true
+    options:
+      lifetime: 5.0
+      # nameservers: [9.9.9.9]
+  rdap:                    # registrar, dates, network block; contact cards are dropped
+    enabled: true
+
