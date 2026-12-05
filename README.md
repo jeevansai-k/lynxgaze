@@ -1,22 +1,146 @@
 # Lynx Gaze
 
-Lynx Gaze is an open-source OSINT workspace that runs many open-source tools from
-one place, under built-in guardrails (consent, scope, audit log, retention).
+Lynx Gaze is an open-source OSINT workspace. You give it one seed (a username
+today; email, phone, domain, IP and image seeds are planned) and it runs every
+relevant open-source tool in parallel, merges their results into one entity
+graph, scores how much the tools agree, and writes one report. Guardrails are
+built in: terms acceptance, a recorded purpose for every scan, authorized
+scopes, a tamper-evident audit log and a retention limit.
 
-**Status: early development (milestone M0).** See [docs/PLAN.md](docs/PLAN.md)
-for the verified tool inventory, architecture and milestones, and
-[ETHICS.md](ETHICS.md) for what Lynx Gaze will and will not do.
+**Status: milestone M1 (username → Sherlock + Maigret → report).** The plan,
+the verified tool inventory and the roadmap are in [docs/PLAN.md](docs/PLAN.md).
+Read [ETHICS.md](ETHICS.md) before use.
 
-## Quick start (development)
+## Quick start with Docker
+
+```bash
+docker compose build
+docker compose run --rm lynx init          # read and accept the terms (once)
+docker compose run --rm lynx scan <username> \
+  --purpose "Checking our brand handle for impersonation" \
+  --legal-basis own_assets
+```
+
+Copy a report out of the data volume:
+
+```bash
+docker compose run --rm -T --entrypoint cat lynx \
+  /data/reports/<scan-id>/lynxgaze-<scan-id>.html > report.html
+```
+
+The container runs as a non-root user with a read-only filesystem and no Linux
+capabilities. Behind a TLS-intercepting proxy, build with
+`docker build --secret id=extra_ca,src=/path/to/proxy-ca.crt .`.
+
+## Quick start without Docker (development)
+
+Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
-uv run lynx init                      # shows the terms and records your acceptance
-uv run lynx classify alice@example.com
-uv run lynx audit verify
+scripts/install-tools.sh /opt/lynx-tools        # pinned Sherlock + Maigret, one venv each (needs write access)
+uv run lynx init
+uv run lynx tools                               # health of every tool
+uv run lynx scan mozilla -p "Brand presence check for our org" -l own_assets
 ```
+
+To install the tools somewhere else, pass another prefix and set
+`sandbox.tools_bin_dirs` (or `LYNX_SANDBOX__TOOLS_BIN_DIRS='["<prefix>/bin"]'`).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `lynx init [--accept-terms] [--write-config FILE]` | Create the database, accept the terms, or write an example config |
+| `lynx classify SEED` | Detect the seed type and normalized value (offline) |
+| `lynx scan SEED -p PURPOSE -l BASIS [--tool T] [--no-cache] [-f json,graphml,html]` | Run all applicable tools and write reports |
+| `lynx tools` | List adapters, their seed types and health (`healthy`, `degraded`, `unavailable`, `disabled`) |
+| `lynx scans` / `lynx report SCAN_ID` | List scans / re-export a scan's reports |
+| `lynx audit log` / `lynx audit verify` | Show the audit log / check its hash chain |
+| `lynx scope list` / `lynx scope check SEED` | Show scopes / test whether a seed is in scope |
+| `lynx schema` | Print the JSON Schema of the JSON report |
+
+Legal bases: `own_assets`, `authorized_engagement`, `research_journalism`,
+`self_lookup`, `other`.
+
+## What you get
+
+For each scan, in `data/reports/<scan-id>/`:
+
+* **JSON**: scan metadata, every tool run (version, exact command, status, raw
+  output sha256), entities with score and status, findings with a pointer to the
+  exact line of raw output, and relationships. Schema: [docs/report.schema.json](docs/report.schema.json).
+* **GraphML**: the entity graph, for Gephi, yEd, networkx or Maltego import.
+* **HTML**: a self-contained, script-free report.
+
+Raw tool output is stored once per content hash under `data/artifacts/`, so
+every result can be traced back to its evidence. How scores and statuses work:
+[docs/scoring.md](docs/scoring.md).
+
+## Configuration
+
+`lynx init --write-config lynxgaze.yaml` writes a commented example. The file is
+found via `--config`, `$LYNX_CONFIG`, `./lynxgaze.yaml` or
+`~/.config/lynxgaze/config.yaml`. Every setting can be overridden with an
+environment variable, e.g. `LYNX_RETENTION_DAYS=14` or
+`LYNX_ADAPTERS__MAIGRET__OPTIONS__TOP_SITES=100`. Secrets are never read from
+the file; they come from `LYNX_SECRET_<NAME>` variables only.
+
+Domain, IP and URL seeds must match a configured scope (an organization's own
+assets or an engagement with an authorization reference) unless
+`scope.enforcement` is set to `permissive`.
+
+## How it works
+
+```
+seed → classify → policy (consent, purpose, scope) → route to adapters
+     → run in parallel, each sandboxed with its own timeout → normalize
+     → dedupe → score → correlate → store (SQLite/Postgres + raw artifacts) → report
+```
+
+* Each tool runs as a separate process: argv only (never a shell), the seed
+  after `--`, a cleared environment with a private HOME, `prlimit` resource
+  limits, an output cap, and a process-group kill on timeout.
+* One broken tool never fails a scan. The scan ends `completed` or
+  `completed_degraded`, and the report shows which tool failed and why.
+* Same tool + same version + same seed + same options within
+  `cache_ttl_hours` reuses the stored result.
+
+Writing a new tool adapter: [docs/adapters.md](docs/adapters.md).
+
+## Development
+
+```bash
+uv sync
+uv run pytest                 # unit + offline end-to-end tests (no network)
+uv run pytest -m network      # live tests against the real tools and websites
+uv run ruff format --check src tests && uv run ruff check src tests && uv run mypy
+```
+
+The offline tests drive the real adapters with fake tool binaries that replay
+recorded output (`tests/fixtures/`), including crashes, hangs and changed
+output formats.
+
+## Known limitations (M1)
+
+* Only username seeds run tools. Other seed types are classified and audited,
+  and the scan completes with "no applicable tools".
+* **Retention is recorded but not yet enforced**: each scan stores its expiry
+  date, and the purge command arrives in M2. Until then, delete
+  `data/` (or the Docker volume) yourself.
+* Confidence values are uncalibrated judgment calls (see docs/scoring.md).
+* No retries, circuit breaker or PDF report yet (M2).
+* Tools have normal network access; there is no per-tool network namespace.
+* The operator name is self-declared until the web UI adds login (M6).
+* Sherlock runs with its bundled site list (`--local`), so its online
+  exclusion list is not applied. Sherlock still makes one update check to
+  GitHub at start-up; it has no flag to disable that.
+* Results depend on the network you scan from: many sites block automated
+  requests, which Lynx Gaze reports as inconclusive.
+* The Docker image was built and tested on linux/amd64 only.
 
 ## Licence
 
-Apache-2.0. Third-party tools run as separate programs under their own licences;
-see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Apache-2.0 ([LICENSE](LICENSE)). The tools Lynx Gaze runs are separate programs
+under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md).

@@ -3,7 +3,7 @@
 Lynx Gaze (Apache-2.0) runs the tools below as **separate programs**. They are not
 part of Lynx Gaze's source code, are never imported or linked by it, and keep
 their own licences. The Docker image installs them from their upstream sources
-at the pinned versions listed in `tools.lock`.
+at the versions pinned, with hashes, in `tools/<name>.txt`.
 
 | Tool | Version | Licence | Source |
 |---|---|---|---|
