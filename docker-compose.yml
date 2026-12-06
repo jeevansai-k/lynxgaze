@@ -18,7 +18,7 @@ name: lynxgaze
 
 x-lynx: &lynx
   build: .
-  image: lynxgaze:0.6.0
+  image: lynxgaze:0.7.0
   init: true
   environment: &lynx-env
     LYNX_DATABASE_URL: postgresql+psycopg://lynx:${LYNX_DB_PASSWORD:?set LYNX_DB_PASSWORD in .env}@db:5432/lynx
