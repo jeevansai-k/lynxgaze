@@ -53,3 +53,27 @@ jobs:
       - run: uv run playwright install --with-deps chromium
       - name: Browser smoke test
         run: uv run pytest -m browser
+
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans the whole history
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - name: Known vulnerabilities in Lynx Gaze's and every tool's dependencies
+        run: |
+          uv export --frozen --no-emit-project --format requirements-txt > "$RUNNER_TEMP/app.txt"
+          for lock in "$RUNNER_TEMP/app.txt" tools/*.txt; do
+            echo "== $lock"
+            uvx pip-audit==2.10.1 -r "$lock" --disable-pip --no-deps --progress-spinner off
+          done
+      - name: Secrets in the git history
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --no-banner --redact --config /repo/.gitleaks.toml
+      - name: Static analysis (Bandit)
+        run: uvx bandit==1.9.4 -r src -q --severity-level medium

@@ -1,0 +1,16 @@
+# Secret scanning with gitleaks (CI job "security"). The default rules apply;
+# each allowlist below was checked by hand.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic API keys in the API adapter tests (not real keys)"
+paths = ['''^tests/unit/test_api_(adapters|base)\.py$''']
+regexes = ['''sk-test-[0-9a-f]{16}''']
+condition = "AND"
+
+[[allowlists]]
+description = """Recorded Maigret output: it repeats Maigret's public site database
+(maigret/resources/data.json), which includes a Disqus API key and a Vimeo
+viewer token that Maigret itself ships. They are not Lynx Gaze secrets."""
+paths = ['''^tests/fixtures/maigret/report_mozilla_simple-0\.6\.7\.json$''']
