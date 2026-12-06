@@ -3,6 +3,21 @@
 All notable changes. Versions follow semantic versioning; before 1.0, minor
 versions may change the database schema (migrations run automatically).
 
+## 0.7.2 (2026-12-06) — website and README
+
+### Added
+- Project website in `site/`, published to GitHub Pages by the `site`
+  workflow, and a browser test that checks it (console errors, CSP violations,
+  missing files, in-page links).
+
+### Changed
+- README rewritten: quick start, step-by-step installation, usage, guardrails,
+  architecture and known limitations.
+
+### Fixed
+- Result graphs with more than 150 nodes were laid out as an unreadable grid;
+  large graphs now form rings around the seed, with labels shown when zoomed in.
+
 ## 0.7.1 (2026-12-06) — security fixes
 
 From a security assessment of the whole project
