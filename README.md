@@ -6,31 +6,39 @@ planned) and it runs every
 relevant open-source tool in parallel, merges their results into one entity
 graph, scores how much the tools agree, and writes one report. Guardrails are
 built in: terms acceptance, a recorded purpose for every scan, authorized
-scopes, a tamper-evident audit log and a retention limit.
+scopes, a tamper-evident audit log and a retention limit. Use it from the
+command line, or from a web dashboard with logins, a scan queue and an entity
+graph.
 
-**Status: milestone M5 (0.5.0).** The plan,
+**Status: milestone M6 (0.6.0).** The plan,
 the verified tool inventory and the roadmap are in [docs/PLAN.md](docs/PLAN.md).
 Read [ETHICS.md](ETHICS.md) before use.
 
 ## Quick start with Docker
 
 ```bash
-docker compose build
-docker compose run --rm lynx init          # read and accept the terms (once)
+cp .env.example .env        # set LYNX_DB_PASSWORD and LYNX_SECRET_ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+Open <http://127.0.0.1:8000>, log in as `admin` with the password from `.env`,
+accept the terms and queue a scan. Compose runs PostgreSQL, the dashboard and a
+scan worker; change the admin password under your user name in the dashboard
+and remove it from `.env`. Add accounts with
+`docker compose run --rm lynx user add <name> --role analyst`.
+
+The command line uses the same database:
+
+```bash
+docker compose run --rm lynx init          # accept the terms for the CLI operator
 docker compose run --rm lynx scan <username> \
   --purpose "Checking our brand handle for impersonation" \
   --legal-basis own_assets
 ```
 
-Copy a report out of the data volume:
-
-```bash
-docker compose run --rm -T --entrypoint cat lynx \
-  /data/reports/<scan-id>/lynxgaze-<scan-id>.html > report.html
-```
-
-The container runs as a non-root user with a read-only filesystem and no Linux
-capabilities. Behind a TLS-intercepting proxy, build with
+Every container runs as a non-root user with a read-only filesystem and no
+Linux capabilities; the dashboard listens on 127.0.0.1 only and the database is
+not published. Behind a TLS-intercepting proxy, build with
 `docker build --secret id=extra_ca,src=/path/to/proxy-ca.crt .`.
 
 ## Quick start without Docker (development)
@@ -83,13 +91,42 @@ free quota.
 Results on adult, dating, health, religious and political platforms are never
 collected or stored, by any tool (see [ETHICS.md](ETHICS.md)).
 
+## Web dashboard
+
+`lynx web` serves the dashboard (default <http://127.0.0.1:8000>); scans queued
+there are run by `lynx worker`, or by the web process itself with
+`lynx web --worker`. Both can share SQLite on one machine; use PostgreSQL
+(`database_url: postgresql+psycopg://...`, password in `LYNX_DATABASE_URL`) when
+they run in separate containers.
+
+* **Accounts**: `lynx user add NAME [--role admin]`, `lynx user list|disable|enable|passwd`.
+  Analysts see and run their own scans; admins also see every scan and the
+  audit log. Each user accepts the terms once, and appears in the audit log
+  under their own name. Five wrong passwords lock an account for 15 minutes.
+* **Scans**: the form takes the same inputs as `lynx scan`. The page updates
+  while the scan runs, then shows each tool's status, a graph of the results
+  (the 300 highest-scoring), a table of results with every finding, the raw
+  tool output, and JSON, GraphML, HTML and PDF downloads. Running scans can be
+  cancelled; finished scans deleted with their evidence. Downloads and views of
+  raw output are written to the audit log.
+* **Security**: tool output is treated as hostile. Pages are autoescaped and
+  served with a strict Content Security Policy (no inline script or style),
+  raw output is served as plain text in a sandbox, forms carry CSRF tokens and
+  cross-origin posts are refused. Sessions are server-side with HttpOnly,
+  SameSite=Strict cookies. There is no built-in TLS: for access from other
+  machines, put a TLS reverse proxy in front, set `web.secure_cookies: always`
+  and list the proxy in `web.trusted_proxies`.
+
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `lynx init [--accept-terms] [--write-config FILE]` | Create the database, accept the terms, or write an example config |
 | `lynx classify SEED` | Detect the seed type and normalized value (offline) |
-| `lynx scan SEED -p PURPOSE -l BASIS [--tool T] [--no-cache] [-f json,graphml,html,pdf]` | Run all applicable tools and write reports |
+| `lynx scan SEED -p PURPOSE -l BASIS [--tool T] [--no-cache] [--pivot] [-f json,graphml,html,pdf]` | Run all applicable tools and write reports; `--pivot` also scans the in-scope hosts found (domain and IP seeds, depth 1) |
+| `lynx web [--host H] [--port P] [--worker]` | Serve the web dashboard |
+| `lynx worker [--concurrency N] [--once]` | Run the scans queued from the dashboard |
+| `lynx user add\|list\|disable\|enable\|passwd` | Manage dashboard accounts |
 | `lynx tools [--reset-breaker NAME\|all]` | List adapters, their seed types, health and circuit-breaker state |
 | `lynx doctor [--json]` | Check config, storage, database schema, audit chain, sandbox, tools and PDF support |
 | `lynx purge [--dry-run]` | Delete scans whose retention period has ended (also runs before every scan) |
@@ -154,6 +191,14 @@ seed → classify → policy (consent, purpose, scope) → route to adapters
   `lynx tools --reset-breaker` closes it by hand.
 * A Sherlock run where at least 80% of site checks were inconclusive (network or
   proxy trouble) is reported as `partial`, so the scan shows as degraded.
+* Dashboard scans are queued in the database. A worker claims each job once
+  (`FOR UPDATE SKIP LOCKED` on PostgreSQL), checks consent and scope again,
+  sends heartbeats, and stops a scan when it is cancelled. A job whose worker
+  died is marked failed after `worker.stale_after_seconds`.
+* With `--pivot` (or the dashboard checkbox), the domains, hostnames and IPs a
+  domain or IP scan finds are scanned as well, once, but only those in the same
+  authorized scope, at most `pivot.max_children`. Person-centric seeds never
+  pivot.
 
 ## Retention and erasure
 
@@ -179,6 +224,9 @@ Writing a new tool adapter: [docs/adapters.md](docs/adapters.md).
 uv sync
 uv run pytest                 # unit + offline end-to-end tests (no network)
 uv run pytest -m network      # live tests against the real tools and websites
+uv run pytest -m browser      # dashboard smoke test in Chromium (Playwright)
+LYNX_TEST_DATABASE_URL=postgresql+psycopg://user:pw@127.0.0.1/postgres uv run pytest
+                              # the suite against PostgreSQL (one throwaway database per test)
 uv run ruff format --check src tests && uv run ruff check src tests && uv run mypy
 ```
 
@@ -186,15 +234,17 @@ The offline tests drive the real adapters with fake tool binaries that replay
 recorded output (`tests/fixtures/`), including crashes, hangs and changed
 output formats.
 
-## Known limitations (M5)
+## Known limitations (M6)
 
 * The Shodan, Censys, VirusTotal and TinEye adapters were built from the vendors'
   official client libraries and tested against mocked responses only: no API
   keys were available. Live behaviour is untested until you add a key
   (`uv run pytest -m network` then runs one request per tool).
 * Name seeds run no tools; images only with TinEye (ExifTool arrives in M7).
-* Discovered hosts and IPs are not scanned further: one level of in-scope
-  follow-up for infrastructure seeds (planned in docs/PLAN.md) is not built yet.
+  The dashboard does not accept image seeds yet (no upload form).
+* The dashboard has no JSON API or API tokens; automation uses the CLI.
+* Login lockout is per account, not per client address, and there is no
+  two-factor login. There is no built-in TLS (see Web dashboard).
 * Amass's collection engine listens on 127.0.0.1:4000, so only one Amass run can
   happen per machine at a time; two Lynx Gaze processes scanning domains at once
   would clash. Within one process, runs are serialized.
@@ -224,7 +274,8 @@ output formats.
 * Purge also runs on every scan; with very large data directories this adds
   start-up time (not measured).
 * Tools have normal network access; there is no per-tool network namespace.
-* The operator name is self-declared until the web UI adds login (M6).
+* The CLI's operator name is self-declared (`operator` or the OS user name);
+  dashboard users log in.
 * Sherlock runs with its bundled site list (`--local`), so its online
   exclusion list is not applied. Sherlock still makes one update check to
   GitHub at start-up; it has no flag to disable that.

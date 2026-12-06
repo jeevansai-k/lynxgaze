@@ -3,6 +3,42 @@
 All notable changes. Versions follow semantic versioning; before 1.0, minor
 versions may change the database schema (migrations run automatically).
 
+## 0.6.0 (2026-12-06) — M6: web dashboard, worker, PostgreSQL
+
+### Added
+- Web dashboard (`lynx web`): log in, accept the terms, queue scans, follow
+  their status, browse results and an entity graph (Cytoscape.js, vendored and
+  pinned by sha256), download JSON, GraphML, HTML and PDF reports, view raw
+  tool output, cancel and delete scans, see tool health and (admins) the audit
+  log.
+- Dashboard accounts (`lynx user add|list|disable|enable|passwd`): scrypt
+  password hashes, lockout after repeated failures, server-side sessions,
+  analyst and admin roles. A first admin can be created from
+  `LYNX_SECRET_ADMIN_PASSWORD`.
+- Scan queue and worker (`lynx worker`, or `lynx web --worker`): jobs claimed
+  with `FOR UPDATE SKIP LOCKED`, consent and scope re-checked at run time,
+  heartbeats, cancellation, recovery of jobs whose worker died, scheduled
+  retention purges, graceful shutdown. New scan status `cancelled`.
+- Depth-1 follow-up scans for in-scope infrastructure (`lynx scan --pivot`,
+  dashboard checkbox), limited to the parent's scope and `pivot.max_children`.
+- PostgreSQL support (psycopg); migrations run under an advisory lock.
+- Docker Compose runs PostgreSQL, the dashboard and a worker
+  (`docker compose up -d`); passwords come from `.env`.
+- Browser smoke test (Playwright, `pytest -m browser`) and a CI job that runs
+  the suite on PostgreSQL 17 and the browser test.
+
+### Fixed
+- Concurrent writers could break the audit log: two processes appending at
+  once read the same last hash and one failed. Appends are now serialized.
+
+### Database
+- Migrations `0004` (audit append lock), `0005` (job queue, follow-up scan
+  parent), `0006` (dashboard users and sessions).
+
+### Not verified
+- TLS termination, reverse-proxy deployments and multi-host setups were not
+  tested; the Compose stack was tested on one host.
+
 ## 0.5.0 (2026-12-05) — M5: optional API tools
 
 ### Added

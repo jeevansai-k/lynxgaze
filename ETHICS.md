@@ -39,11 +39,17 @@ below are part of the product, not optional extras.
 * Turn a person's name into username guesses, run face recognition, track
   location, or re-scan people on a schedule.
 * Automatically follow leads from a person-centric seed (username, email, phone,
-  name, image). Each follow-up is a deliberate, audited action.
+  name, image). Each follow-up is a deliberate, audited action. Only domain
+  and IP scans can follow up, when the operator opts in, one level deep, and
+  only on hosts inside the same authorized scope.
 
 ## Built-in controls
 
-* **Terms acceptance** before first use (`lynx init`), versioned and audited.
+* **Terms acceptance** before first use (`lynx init`, or once per dashboard
+  user), versioned and audited.
+* **Accountability**: dashboard users log in, and every scan, cancellation,
+  deletion, report download and raw-output view is logged under their name.
+  Analysts see only their own scans.
 * **Purpose and legal basis** recorded for every scan.
 * **Scope**: domain, IP and URL seeds must match a configured, unexpired scope
   (an organization's own assets or a signed engagement) unless the operator

@@ -20,7 +20,14 @@ return. The main threats and controls:
 | Secret leakage | Secrets come only from `LYNX_SECRET_*` environment variables, are never written to config, and are redacted from logs and stored command lines |
 | API keys in URLs | Shodan takes its key as a URL parameter; keys never enter stored responses, and errors pass through secret redaction (tested with a failing request whose message contains the URL) |
 | Runaway API costs | Per-tool daily request budgets in the database and per-host rate limits |
-| Tampering with history | Hash-chained audit log (`lynx audit verify`) |
+| Tampering with history | Hash-chained audit log (`lynx audit verify`); appends from concurrent processes are serialized by a lock row, so the chain cannot fork |
+| Hostile content in the dashboard | Jinja2 autoescaping on every template; Content-Security-Policy `script-src 'self'; style-src 'self'` with no inline code or `eval` (checked in a real browser by the smoke test); raw output served as `text/plain` in a CSP sandbox; HTML reports in a CSP sandbox; only http(s) URLs become links; no `\|safe` in templates (tested) |
+| Cross-site request forgery | Per-session CSRF token on every form; posts whose `Origin` is another site (or `null`) are refused; cookies are `SameSite=Strict` |
+| Session theft | Random 256-bit session tokens in HttpOnly cookies; the database stores only their SHA-256; sessions expire and end on password change or account disable; `Secure` cookies over HTTPS (`web.secure_cookies`) |
+| Password guessing | scrypt hashes; an account is locked after `web.login_max_failures` wrong passwords; unknown users take as long to reject and are not logged. Lockout is per account, not per address |
+| Seeing other users' data | Analysts see only their own scans; other scans answer 404. Admins see every scan and the audit log |
+| Server-side file access through the dashboard | Image seeds cannot be typed into the scan form, so a path never makes a tool read a server file |
+| Exposure of the stack | Compose publishes the dashboard on 127.0.0.1 only and does not publish PostgreSQL; there is no built-in TLS, so remote access needs a TLS reverse proxy |
 | A tool leaving processes behind | Each run's environment carries a unique marker; when the tool exits, its process group and every process still carrying the marker are stopped (Amass's engine daemonizes and would otherwise keep running and listening on 127.0.0.1:4000) |
 | A tool updating itself | Tools run with a `pip` shim first on their PATH that refuses installs (Holehe tries to `pip install --upgrade` itself when PyPI has a newer release); the attempt is reported as a failure |
 | Supply chain | Python dependencies are pinned in `uv.lock`; each tool and all of its dependencies are pinned with hashes in `tools/<name>.txt`; upstream self-update features are disabled; base images are pinned by digest |

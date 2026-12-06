@@ -64,11 +64,40 @@ also installs the Debian packages `libpango-1.0-0`, `libpangoft2-1.0-0` (LGPL),
 licence); their licence files are in `/usr/share/doc/<package>/copyright` in
 the image.
 
+## Dashboard
+
+The dashboard ships Cytoscape.js 3.35.0 (MIT, © The Cytoscape Consortium)
+unmodified in `src/lynxgaze/web/static/vendor/` with its licence file; the
+tarball's integrity was checked against the npm registry and the file is
+pinned by sha256 in `vendor.lock.json`. It is served from the dashboard itself,
+never from a CDN.
+
+FastAPI (MIT), Starlette (BSD-3-Clause), Uvicorn (BSD-3-Clause) and
+python-multipart (Apache-2.0) serve the dashboard. FastAPI depends on
+`opentelemetry-api` (Apache-2.0); without an OpenTelemetry SDK, which Lynx Gaze
+does not install, it records and sends nothing.
+
+## PostgreSQL
+
+`psycopg` and `psycopg-binary` 3.3.9 (LGPL-3.0-only) connect to PostgreSQL.
+They are used unmodified, as libraries imported at run time, and can be
+replaced by any compatible psycopg build (`pip install` another version into
+the virtualenv), as the LGPL requires. Source: https://github.com/psycopg/psycopg.
+The binary wheel bundles libpq (PostgreSQL Licence), OpenSSL (Apache-2.0),
+MIT Kerberos, OpenLDAP and their dependencies; their licence texts are in the
+wheel (`psycopg_binary.libs`) and at https://www.psycopg.org/psycopg3/docs/.
+
+Docker Compose runs the official `postgres:17-alpine` image (PostgreSQL
+Licence), pinned by digest. Playwright (Apache-2.0) and Chromium are used only
+by the test suite, never shipped.
+
 ## Python dependencies
 
 Lynx Gaze's own Python dependencies are listed with exact versions in
 `pyproject.toml` and `uv.lock`. Checked on 2026-12-05 from installed package
 metadata: all runtime dependencies are MIT, BSD, Apache-2.0, ISC, PSF-2.0 or
 Unlicense, except `certifi` (MPL-2.0, a file-level licence; used unmodified, which
-is compatible with Apache-2.0). `tests/unit/test_license_boundary.py` fails if a
+is compatible with Apache-2.0) and `psycopg`/`psycopg-binary` (LGPL-3.0-only;
+see above). Re-checked on 2026-12-06 for the dashboard and PostgreSQL
+dependencies. `tests/unit/test_license_boundary.py` fails if a
 known GPL tool becomes a dependency.

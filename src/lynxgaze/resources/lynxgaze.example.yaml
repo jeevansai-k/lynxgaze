@@ -62,6 +62,34 @@ scope:
   #   cidrs: [203.0.113.0/24]
   #   email_domains: [acme.example]
 
+
+# Follow-up scans (opt-in per scan with --pivot or the dashboard checkbox): the
+# domains, hostnames and IPs a domain/IP scan finds are scanned too, depth 1, but
+# only those inside the same scope as the original seed.
+pivot:
+  max_children: 20         # most follow-up scans one scan may start
+
+# Web dashboard (`lynx web`). Accounts: `lynx user add <name> --role admin`.
+web:
+  host: 127.0.0.1          # keep local; put a TLS reverse proxy in front for remote use
+  port: 8000
+  session_hours: 12
+  login_max_failures: 5    # wrong passwords in a row before the account is locked
+  login_lockout_minutes: 15
+  secure_cookies: auto     # auto (when served over HTTPS) | always | never
+  trusted_proxies: []      # reverse proxy IPs whose X-Forwarded-* headers are trusted
+  embedded_worker: false   # also run the scan worker inside the web process
+  bootstrap_admin: admin   # created at first start from LYNX_SECRET_ADMIN_PASSWORD
+
+# Scan worker (`lynx worker`) that runs the scans queued from the dashboard.
+worker:
+  concurrency: 2           # scans at the same time
+  poll_seconds: 2
+  heartbeat_seconds: 10
+  stale_after_seconds: 120 # a running scan without a heartbeat this long is failed
+  purge_interval_minutes: 60
+  shutdown_grace_seconds: 20
+
 adapters:
   sherlock:
     enabled: true

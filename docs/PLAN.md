@@ -1,7 +1,8 @@
 # Lynx Gaze: verification report and plan
 
-Status: approved 2026-12-05. Licence decision: **Apache-2.0**. Done: M0, M1, M2 (0.2.0), M3 (0.3.0), M4 (0.4.0), M5 (0.5.0). Deferred: in-scope depth-1
-follow-up for infrastructure seeds (moved to M6, with the worker).
+Status: approved 2026-12-05. Licence decision: **Apache-2.0**. Done: M0, M1, M2 (0.2.0), M3 (0.3.0), M4 (0.4.0), M5 (0.5.0), M6 (0.6.0). Changed in
+M6: HTMX was dropped; the only dynamic part, status polling, is a few lines of
+`app.js`, which keeps third-party browser code to Cytoscape.js alone.
 
 ## Phase 0: upstream verification (2026-12-05)
 
@@ -51,7 +52,7 @@ credited, never relicensed.
 ## Phase 1: architecture
 
 ```
-  CLI (Typer)                 Web UI (FastAPI + Jinja2/HTMX + Cytoscape.js)  [M6]
+  CLI (Typer)                 Web UI (FastAPI + Jinja2 + Cytoscape.js)       [M6]
         \______________  _____________/
                        \/
    ┌──────────────── Core engine (async Python library) ────────────────┐
@@ -91,7 +92,7 @@ credited, never relicensed.
 | M3 ✅ | Holehe (safe flags), phonenumbers, WhatsMyName optional | Password recovery never enabled (test) |
 | M4 ✅ | Amass passive, theHarvester passive, RDAP + DNS | Out-of-scope refused; blocked sources cannot be enabled |
 | M5 ✅ | Shodan, Censys Platform, VirusTotal, TinEye | Mocked API tests; live use untested until keys exist |
-| M6 | FastAPI, worker, Postgres, auth, dashboard, `docker compose up` | Playwright smoke test; hostile tool output escaped |
+| M6 ✅ | FastAPI, worker, Postgres, auth, dashboard, `docker compose up`, depth-1 infrastructure follow-ups | Playwright smoke test; hostile tool output escaped |
 | M7 | ExifTool image seeds; SpiderFoot optional profile | Size limits; no network for ExifTool |
 
 ## Risk register
