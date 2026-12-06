@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -17,11 +18,11 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from starlette.datastructures import FormData
+from starlette.datastructures import FormData, UploadFile
 
 from lynxgaze.auth import SessionInfo
 from lynxgaze.classify import SeedError, classify, normalize
-from lynxgaze.domain import LegalBasis, ScanStatus, SeedType, utcnow
+from lynxgaze.domain import LegalBasis, ScanStatus, Seed, SeedType, utcnow
 from lynxgaze.engine.orchestrator import ScanRequest
 from lynxgaze.engine.pivot import PIVOT_SEED_TYPES, PivotError
 from lynxgaze.guardrails import consent
@@ -31,6 +32,7 @@ from lynxgaze.reports.model import Report, build_report
 from lynxgaze.reports.render import PdfUnavailableError, to_graphml, to_html, to_json, to_pdf
 from lynxgaze.storage import retention
 from lynxgaze.storage.models import ArtifactRef, AuditEvent, Scan, ToolRun
+from lynxgaze.storage.uploads import save_image
 from lynxgaze.web.app import LoginRequiredError, RedirectError, WebState
 from lynxgaze.web.security import (
     LOGIN_COOKIE,
@@ -50,7 +52,7 @@ MAX_GRAPH_NODES = 300
 MAX_SEED_LENGTH = 512
 MAX_PURPOSE_LENGTH = 2000
 ACTIVE = {ScanStatus.PENDING, ScanStatus.RUNNING}
-#: Image seeds need an upload (M7); a typed path must never read server files.
+#: Image seeds come only from uploads; a typed path must never read server files.
 WEB_SEED_TYPES = [t for t in SeedType if t is not SeedType.IMAGE]
 MESSAGES = {
     "logged_out": "You are logged out.",
@@ -329,6 +331,7 @@ def _home(
         seed_types=WEB_SEED_TYPES,
         legal_bases=list(LegalBasis),
         pivot_types=sorted(t.value for t in PIVOT_SEED_TYPES),
+        max_upload_mb=state.ctx.settings.web.max_upload_mb,
         scopes=state.ctx.settings.scope.scopes,
         error=error,
         values=values or {"use_cache": True},
@@ -341,23 +344,36 @@ def home(request: Request, user: CurrentUser) -> Response:
     return _home(request, user)
 
 
-def _parse_scan_form(form: FormData, user: SessionInfo, known_tools: set[str]) -> ScanRequest:
+def _parse_seed(form: FormData, image: Path | None) -> Seed:
     raw = str(form.get("seed", "")).strip()
+    if image is not None:
+        return normalize(str(image), SeedType.IMAGE)
     if not raw or len(raw) > MAX_SEED_LENGTH or "\n" in raw or "\x00" in raw:
-        raise ValueError(f"Enter one seed of at most {MAX_SEED_LENGTH} characters.")
+        raise ValueError(
+            f"Enter one seed of at most {MAX_SEED_LENGTH} characters, or upload an image."
+        )
     chosen = str(form.get("seed_type", ""))
     try:
         if chosen:
             seed_type = SeedType(chosen)
             if seed_type not in WEB_SEED_TYPES:
-                raise ValueError("Image seeds cannot be submitted from the dashboard yet.")
+                raise ValueError("Upload the image file instead of typing a path.")
             seed = normalize(raw, seed_type)
         else:
             seed = classify(raw).seed
     except SeedError as exc:
         raise ValueError(f"Invalid seed: {exc}") from exc
     if seed.type is SeedType.IMAGE:  # never read a server-side file named in a form
-        raise ValueError("Image seeds cannot be submitted from the dashboard yet.")
+        raise ValueError("Upload the image file instead of typing a path.")
+    return seed
+
+
+def _parse_options(
+    form: FormData, known_tools: set[str], *, has_image: bool
+) -> tuple[str, LegalBasis, tuple[str, ...]]:
+    """Everything but the seed, checked before an upload is saved."""
+    if has_image and str(form.get("seed", "")).strip():
+        raise ValueError("Give either a seed or an image, not both.")
     purpose = str(form.get("purpose", "")).strip()
     if len(purpose) > MAX_PURPOSE_LENGTH:
         raise ValueError(f"The purpose may be at most {MAX_PURPOSE_LENGTH} characters.")
@@ -369,20 +385,25 @@ def _parse_scan_form(form: FormData, user: SessionInfo, known_tools: set[str]) -
     unknown = set(tools) - known_tools
     if unknown:
         raise ValueError(f"Unknown tool(s): {', '.join(sorted(unknown))}")
-    return ScanRequest(
-        seed=seed,
-        purpose=purpose,
-        legal_basis=legal_basis,
-        tools=tools,
-        use_cache=form.get("use_cache") == "yes",
-        operator=user.username,
-        pivot=form.get("pivot") == "yes",
-    )
+    return purpose, legal_basis, tools
+
+
+async def _read_upload(form: FormData, limit_mb: float) -> bytes | None:
+    upload = form.get("image")
+    if not isinstance(upload, UploadFile) or not upload.filename:
+        return None
+    limit = int(limit_mb * 1024 * 1024)
+    data = await upload.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError(f"The image is larger than {limit_mb:g} MB.")
+    if not data:
+        raise ValueError("The uploaded file is empty.")
+    return data
 
 
 @router.post("/scans")
 async def submit_scan(request: Request) -> Response:
-    form = await request.form()
+    form = await request.form(max_files=1, max_fields=100)
     user = await run_in_threadpool(current_user, request)
     check_csrf(form, user)
     await run_in_threadpool(require_consent, request, user)
@@ -397,7 +418,24 @@ async def submit_scan(request: Request) -> Response:
         "pivot": form.get("pivot") == "yes",
     }
     try:
-        scan_request = _parse_scan_form(form, user, set(state.orchestrator.adapters))
+        data = await _read_upload(form, state.ctx.settings.web.max_upload_mb)
+        purpose, legal_basis, tools = _parse_options(
+            form, set(state.orchestrator.adapters), has_image=data is not None
+        )
+        image = (
+            await run_in_threadpool(save_image, state.ctx.settings.uploads_dir, data)
+            if data is not None
+            else None
+        )
+        scan_request = ScanRequest(
+            seed=_parse_seed(form, image),
+            purpose=purpose,
+            legal_basis=legal_basis,
+            tools=tools,
+            use_cache=form.get("use_cache") == "yes",
+            operator=user.username,
+            pivot=form.get("pivot") == "yes",
+        )
         outcome = await run_in_threadpool(state.orchestrator.submit, scan_request)
     except consent.ConsentRequiredError:
         return RedirectResponse("/terms", status_code=303)

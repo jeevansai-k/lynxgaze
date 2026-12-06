@@ -145,7 +145,10 @@ def create_app(settings: Settings, *, adapters: dict[str, Adapter] | None = None
         redoc_url=None,
         openapi_url=None,
     )
-    app.add_middleware(SecurityMiddleware)
+    app.add_middleware(
+        SecurityMiddleware,
+        max_body_bytes=int((settings.web.max_upload_mb + 1) * 1024 * 1024),
+    )
     app.mount("/static", StaticFiles(packages=[("lynxgaze.web", "static")]), name="static")
     app.include_router(views.router)
 

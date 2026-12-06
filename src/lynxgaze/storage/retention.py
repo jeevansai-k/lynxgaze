@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from lynxgaze.domain import EntityType, Seed, SeedType
 from lynxgaze.engine.normalize import image_key, username_key
 from lynxgaze.guardrails.audit import append_event, redact_subjects
+from lynxgaze.storage import uploads
 from lynxgaze.storage.artifacts import ArtifactStore
 from lynxgaze.storage.db import Database
 from lynxgaze.storage.models import (
@@ -41,6 +42,7 @@ from lynxgaze.storage.models import (
     Scan,
     ToolRun,
 )
+from lynxgaze.storage.uploads import is_upload
 
 # Files in the artifact store that no database row references are deleted only
 # when older than this, so a scan that is writing evidence right now is not hit.
@@ -69,6 +71,7 @@ class DeletionReport:
     entities_deleted: int = 0
     audit_events_redacted: int = 0
     report_dirs_deleted: int = 0
+    uploads_deleted: int = 0
     scan_ids: list[str] = field(default_factory=list)
     dry_run: bool = False
 
@@ -90,6 +93,11 @@ def _count(session: Session, model: Any, column: Any, ids: list[str]) -> int:
             session.scalar(select(func.count()).select_from(model).where(column.in_(chunk))) or 0
         )
     return total
+
+
+def _uploads_dir(reports_dir: Path) -> Path:
+    """Uploads live next to the reports in the data directory (see Settings)."""
+    return reports_dir.parent / "uploads"
 
 
 def delete_scans(
@@ -117,6 +125,13 @@ def delete_scans(
     if dry_run:
         return report
 
+    image_seeds: set[str] = set()
+    for chunk in _chunks(scan_ids):
+        image_seeds.update(
+            session.scalars(
+                select(Scan.seed_value).where(Scan.id.in_(chunk), Scan.seed_type == "image")
+            )
+        )
     for chunk in _chunks(run_ids):
         session.execute(delete(CacheEntry).where(CacheEntry.tool_run_id.in_(chunk)))
         session.execute(delete(ArtifactRef).where(ArtifactRef.tool_run_id.in_(chunk)))
@@ -141,6 +156,16 @@ def delete_scans(
         if artifacts.delete(digest):
             report.artifacts_deleted += 1
             report.bytes_freed += size
+
+    uploads_dir = _uploads_dir(reports_dir)
+    for value in sorted(image_seeds):
+        path = Path(value)
+        still = session.scalar(
+            select(func.count()).select_from(Scan).where(Scan.seed_value == value)
+        )
+        if not still and is_upload(path, uploads_dir) and path.is_file():
+            path.unlink()
+            report.uploads_deleted += 1
 
     report.entities_deleted = delete_orphan_entities(session)
     report.audit_events_redacted = redact_subjects(session, scan_ids)
@@ -217,7 +242,13 @@ def purge_expired(
             )
             report.artifacts_deleted += files
             report.bytes_freed += freed
-            if ids or files:
+            referenced = set(
+                session.scalars(select(Scan.seed_value).where(Scan.seed_type == "image"))
+            )
+            report.uploads_deleted += uploads.sweep_orphans(
+                _uploads_dir(reports_dir), {str(Path(v).resolve()) for v in referenced}
+            )
+            if ids or files or report.uploads_deleted:
                 append_event(
                     session, actor=actor, action="retention.purge", details=report.counts()
                 )

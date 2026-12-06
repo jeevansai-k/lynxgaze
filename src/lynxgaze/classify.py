@@ -165,6 +165,11 @@ def detect_image(path: Path) -> str | None:
             head = fh.read(16)
     except OSError:
         return None
+    return detect_image_bytes(head)
+
+
+def detect_image_bytes(head: bytes) -> str | None:
+    """The image media type of a file starting with ``head`` (16 bytes suffice)."""
     for magic, media_type in _IMAGE_MAGIC.items():
         if head.startswith(magic):
             return media_type

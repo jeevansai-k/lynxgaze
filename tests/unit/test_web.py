@@ -13,17 +13,19 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy import select
 
 from lynxgaze.auth import Role
 from lynxgaze.config import Settings, WorkerSettings
+from lynxgaze.domain import SeedType, utcnow
 from lynxgaze.storage.models import AuditEvent, Scan, User
 from lynxgaze.web import create_app
 from lynxgaze.web.app import WebState
 from lynxgaze.web.security import CSP, RAW_CSP, REPORT_CSP
 from lynxgaze.worker import Worker
 
-from ..fakes import XSS, FakeAdapter, hostile_findings
+from ..fakes import TAGGED_JPEG, XSS, FakeAdapter, hostile_findings
 
 PASSWORD = "a long enough test password"
 STATIC = Path(__file__).resolve().parents[2] / "src" / "lynxgaze" / "web" / "static"
@@ -398,3 +400,101 @@ def test_templates_have_no_inline_script_or_style() -> None:
         assert not re.search(r"<script(?![^>]*\bsrc=)", text), path.name
         assert not re.search(r"<[^>]*\son[a-z]+\s*=", text), path.name  # no event handlers
         assert "|safe" not in text, path.name
+
+
+# -- image uploads (M7) -----------------------------------------------------------------
+
+
+@pytest.fixture
+def image_web(settings: Settings) -> Iterator[Web]:
+    settings.worker = WorkerSettings(
+        poll_seconds=0.05, heartbeat_seconds=0.05, stale_after_seconds=1
+    )
+    settings.web = settings.web.model_copy(update={"max_upload_mb": 0.05})
+    adapter = FakeAdapter("imgfake")
+    adapter.seed_types = frozenset({SeedType.IMAGE})  # type: ignore[misc]
+    app = create_app(settings, adapters={"imgfake": adapter})
+    with TestClient(app, follow_redirects=False) as client:
+        state: WebState = app.state.web
+        state.accounts.create("alice", PASSWORD, Role.ANALYST, actor="setup")
+        yield Web(client, state, adapter)
+
+
+def _upload(web: Web, csrf: str, content: bytes, **fields: str) -> Response:
+    return web.client.post(
+        "/scans",
+        data={
+            "csrf_token": csrf,
+            "purpose": "provenance of a published photo",
+            "legal_basis": "research_journalism",
+            **fields,
+        },
+        files={"image": ("holiday photo.jpg", content, "image/jpeg")},
+    )
+
+
+def test_uploaded_image_is_scanned_and_deleted_with_its_scan(image_web: Web) -> None:
+    csrf = _login(image_web, "alice")
+    jpeg = TAGGED_JPEG.read_bytes()
+    first = _upload(image_web, csrf, jpeg)
+    assert first.status_code == 303, first.text
+    scan_id = first.headers["location"].rsplit("/", 1)[1]
+    uploads = image_web.state.ctx.settings.uploads_dir
+    stored = uploads / f"{hashlib.sha256(jpeg).hexdigest()}.jpg"
+    assert stored.is_file() and stored.stat().st_mode & 0o777 == 0o440
+    assert stored.read_bytes() == jpeg  # the client's file name is not used
+    with image_web.state.ctx.db.session() as s:
+        scan = s.get(Scan, scan_id)
+        assert scan is not None and scan.seed_type == "image"
+        assert scan.seed_value == str(stored.resolve())
+    second = _upload(image_web, csrf, jpeg)  # same content, same file
+    assert sorted(p.name for p in uploads.iterdir()) == [stored.name]
+
+    image_web.run_worker()
+    assert image_web.adapter.calls == 2
+    assert image_web.client.get(f"/scans/{scan_id}/status").json()["status"] == "completed"
+    image_web.client.post(f"/scans/{scan_id}/delete", data={"csrf_token": csrf})
+    assert stored.is_file()  # the second scan still uses it
+    second_id = second.headers["location"].rsplit("/", 1)[1]
+    image_web.client.post(f"/scans/{second_id}/delete", data={"csrf_token": csrf})
+    assert not stored.exists()
+
+
+def test_bad_uploads_are_refused(image_web: Web) -> None:
+    csrf = _login(image_web, "alice")
+    not_image = _upload(image_web, csrf, b"<?php system($_GET['x']); ?>")
+    assert not_image.status_code == 400 and "not a supported image" in not_image.text
+    both = _upload(image_web, csrf, TAGGED_JPEG.read_bytes(), seed="mozilla")
+    assert both.status_code == 400 and "either a seed or an image" in both.text
+    big = b"\xff\xd8\xff" + b"\x00" * 60_000  # over max_upload_mb (0.05 MB)
+    too_big = _upload(image_web, csrf, big)
+    assert too_big.status_code == 400 and "larger than 0.05 MB" in too_big.text
+    huge = _upload(image_web, csrf, b"\xff\xd8\xff" + b"\x00" * 1_200_000)
+    assert huge.status_code == 413  # refused before the body is read
+    uploads = image_web.state.ctx.settings.uploads_dir
+    assert not uploads.exists() or not any(uploads.iterdir())
+
+
+def test_purge_sweeps_uploads_no_scan_uses(settings: Settings) -> None:
+    import os
+    import time
+
+    from lynxgaze.context import AppContext
+    from lynxgaze.storage import retention
+
+    ctx = AppContext.create(settings)
+    try:
+        settings.uploads_dir.mkdir(parents=True)
+        old = settings.uploads_dir / ("a" * 64 + ".jpg")
+        fresh = settings.uploads_dir / ("b" * 64 + ".jpg")
+        for path in (old, fresh):
+            path.write_bytes(b"\xff\xd8\xff")
+        past = time.time() - 2 * 24 * 3600
+        os.utime(old, (past, past))
+        report = retention.purge_expired(
+            ctx.db, ctx.artifacts, settings.reports_dir, now=utcnow(), actor="t"
+        )
+        assert report.uploads_deleted == 1
+        assert not old.exists() and fresh.exists()  # a scan may be about to use it
+    finally:
+        ctx.close()

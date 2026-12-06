@@ -20,10 +20,11 @@ import uvicorn
 
 from lynxgaze.auth import Role
 from lynxgaze.config import Settings, WorkerSettings
+from lynxgaze.domain import SeedType
 from lynxgaze.web import create_app
 from lynxgaze.web.app import WebState
 
-from ..fakes import XSS, FakeAdapter, hostile_findings
+from ..fakes import TAGGED_JPEG, XSS, FakeAdapter, hostile_findings
 
 pytestmark = pytest.mark.browser
 PASSWORD = "a long enough browser test password"
@@ -43,7 +44,9 @@ def server(settings: Settings) -> Iterator[str]:
     settings.worker = WorkerSettings(poll_seconds=0.2, heartbeat_seconds=0.2, stale_after_seconds=5)
     settings.web = settings.web.model_copy(update={"embedded_worker": True})
     adapter = FakeAdapter("fake", findings=hostile_findings(), delay=1.5)
-    app = create_app(settings, adapters={"fake": adapter})
+    images = FakeAdapter("imgfake")
+    images.seed_types = frozenset({SeedType.IMAGE})  # type: ignore[misc]
+    app = create_app(settings, adapters={"fake": adapter, "imgfake": images})
     port = _free_port()
     server = uvicorn.Server(
         uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", server_header=False)
@@ -131,6 +134,13 @@ def test_login_scan_and_results_in_a_real_browser(server: str) -> None:
         page.click("button:has-text('Delete')")  # confirm dialog accepted above
         expect(page).to_have_url(re.compile(r"/\?msg=deleted$"))
         expect(page.locator(".notice")).to_contain_text("deleted")
+
+        page.set_input_files("input[name=image]", str(TAGGED_JPEG))  # an image seed
+        page.fill("textarea[name=purpose]", "provenance check of a published photo")
+        page.select_option("select[name=legal_basis]", "research_journalism")
+        page.click("button:has-text('Queue scan')")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("image")
+        expect(page.locator("#scan-status")).to_contain_text("completed", timeout=30_000)
         browser.close()
 
     assert problems == [], "\n".join(problems)

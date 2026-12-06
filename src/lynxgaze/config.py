@@ -148,6 +148,8 @@ class WebSettings(_Strict):
     embedded_worker: bool = False
     #: Created at first start when no user exists and LYNX_SECRET_ADMIN_PASSWORD is set.
     bootstrap_admin: str = "admin"
+    #: Largest image upload; requests bigger than this (plus 1 MB of form) are refused.
+    max_upload_mb: float = Field(default=20.0, gt=0, le=200)
 
 
 class PivotSettings(_Strict):
@@ -293,6 +295,10 @@ class Settings(BaseSettings):
     @property
     def artifacts_dir(self) -> Path:
         return self.data_dir / "artifacts"
+
+    @property
+    def uploads_dir(self) -> Path:
+        return self.data_dir / "uploads"
 
     @property
     def reports_dir(self) -> Path:

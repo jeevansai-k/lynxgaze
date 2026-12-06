@@ -50,20 +50,37 @@ _UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
 class SecurityMiddleware:
-    """Adds security headers to every response; refuses cross-origin writes."""
+    """Adds security headers to every response; refuses cross-origin writes and
+    request bodies over ``max_body_bytes`` (before anything is read or spooled)."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, max_body_bytes: int = 1024 * 1024) -> None:
         self.app = app
+        self.max_body_bytes = max_body_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        if scope["method"] in _UNSAFE_METHODS and not same_origin(Headers(scope=scope)):
-            response = PlainTextResponse("cross-origin request refused", status_code=403)
-            await response(scope, receive, self._wrap(scope, send))
+        refusal = self._refusal(scope)
+        if refusal is not None:
+            await refusal(scope, receive, self._wrap(scope, send))
             return
         await self.app(scope, receive, self._wrap(scope, send))
+
+    def _refusal(self, scope: Scope) -> PlainTextResponse | None:
+        if scope["method"] not in _UNSAFE_METHODS:
+            return None
+        headers = Headers(scope=scope)
+        if not same_origin(headers):
+            return PlainTextResponse("cross-origin request refused", status_code=403)
+        length = headers.get("content-length")
+        if length is None:
+            if "chunked" in headers.get("transfer-encoding", "").lower():
+                return PlainTextResponse("a Content-Length is required", status_code=411)
+            return None
+        if not length.isdigit() or int(length) > self.max_body_bytes:
+            return PlainTextResponse("request too large", status_code=413)
+        return None
 
     @staticmethod
     def _wrap(scope: Scope, send: Send) -> Send:

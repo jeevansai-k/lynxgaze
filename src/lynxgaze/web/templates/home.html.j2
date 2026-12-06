@@ -5,9 +5,12 @@
 <section class="card">
   <h1>New scan</h1>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <form method="post" action="/scans" class="scan-form">
+  <form method="post" action="/scans" class="scan-form" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
-    <label>Seed <input name="seed" required maxlength="512" value="{{ values.get('seed', '') }}" placeholder="username, email, phone, domain, IP or URL"></label>
+    <label>Seed <input name="seed" maxlength="512" value="{{ values.get('seed', '') }}" placeholder="username, email, phone, domain, IP or URL"></label>
+    <label>or an image (up to {{ max_upload_mb|round|int }} MB)
+      <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/tiff,image/webp">
+    </label>
     <label>Type
       <select name="seed_type">
         <option value="">detect automatically</option>
