@@ -14,6 +14,10 @@ if TYPE_CHECKING:
     from lynxgaze.reports.model import Report
 
 FIXTURES = Path(__file__).parent / "fixtures"
+#: A PostgreSQL server URL (e.g. postgresql+psycopg://user:pw@127.0.0.1/postgres).
+#: When set, every test that uses the `settings` fixtures gets a fresh database
+#: on that server instead of SQLite. Read before `_isolate_env` clears LYNX_*.
+TEST_DATABASE_URL = os.environ.get("LYNX_TEST_DATABASE_URL")
 
 
 @pytest.fixture(autouse=True)
@@ -27,8 +31,30 @@ def _isolate_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 @pytest.fixture
-def settings(tmp_path: Path) -> Settings:
-    return load_settings(data_dir=tmp_path / "data", operator="tester")
+def database_url() -> Iterator[str | None]:
+    """None (SQLite in the data dir), or a throwaway PostgreSQL database."""
+    if not TEST_DATABASE_URL:
+        yield None
+        return
+    import uuid
+
+    from sqlalchemy import create_engine, make_url, text
+
+    name = f"lynx_test_{uuid.uuid4().hex[:16]}"
+    admin = create_engine(TEST_DATABASE_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f'CREATE DATABASE "{name}"'))
+    try:
+        yield make_url(TEST_DATABASE_URL).set(database=name).render_as_string(hide_password=False)
+    finally:
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        admin.dispose()
+
+
+@pytest.fixture
+def settings(tmp_path: Path, database_url: str | None) -> Settings:
+    return load_settings(data_dir=tmp_path / "data", operator="tester", database_url=database_url)
 
 
 @pytest.fixture
@@ -48,11 +74,12 @@ def tools_bin(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def offline_settings(tmp_path: Path, tools_bin: Path) -> Settings:
+def offline_settings(tmp_path: Path, tools_bin: Path, database_url: str | None) -> Settings:
     """Settings whose tools are the fake binaries in `tools_bin`."""
     return load_settings(
         data_dir=tmp_path / "data",
         operator="tester",
+        database_url=database_url,
         sandbox={"tools_bin_dirs": [str(tools_bin)], "kill_grace_seconds": 0.5},
         adapters={
             "sherlock": {"timeout_seconds": 20, "binary": str(tools_bin / "sherlock")},

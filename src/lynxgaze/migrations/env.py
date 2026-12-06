@@ -1,9 +1,9 @@
-"""Alembic environment. The engine is passed in by lynxgaze.storage.db.migrate()."""
+"""Alembic environment. migrate() in lynxgaze.storage.db passes an engine or a connection."""
 
 from __future__ import annotations
 
 from alembic import context
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 
 from lynxgaze.storage.db import make_engine
 from lynxgaze.storage.models import Base
@@ -22,18 +22,25 @@ def _engine() -> Engine:
     return make_engine(url)
 
 
+def _run(connection: Connection) -> None:
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        render_as_batch=connection.dialect.name == "sqlite",
+        compare_type=True,
+    )
+    with context.begin_transaction():
+        context.run_migrations()
+    connection.commit()
+
+
 def run_migrations() -> None:
-    engine = _engine()
-    with engine.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-            render_as_batch=connection.dialect.name == "sqlite",
-            compare_type=True,
-        )
-        with context.begin_transaction():
-            context.run_migrations()
-        connection.commit()
+    connection = config.attributes.get("connection")
+    if isinstance(connection, Connection):  # migrate() holds a lock on this connection
+        _run(connection)
+        return
+    with _engine().connect() as connection:
+        _run(connection)
 
 
 run_migrations()

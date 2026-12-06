@@ -10,7 +10,7 @@ from typing import Any
 
 from alembic import command
 from alembic.config import Config as AlembicConfig
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
 
@@ -42,9 +42,31 @@ def alembic_config(engine: Engine) -> AlembicConfig:
     return cfg
 
 
+#: PostgreSQL advisory lock key held while migrating ("lynx" in ASCII).
+MIGRATION_LOCK_KEY = 0x6C796E78
+
+
 def migrate(engine: Engine) -> None:
-    """Bring the schema to the latest revision. Safe to call on every start."""
-    command.upgrade(alembic_config(engine), "head")
+    """Bring the schema to the latest revision. Safe to call on every start.
+
+    On PostgreSQL the web server, worker and CLI may start at the same moment,
+    so the upgrade runs under an advisory lock: the first process migrates, the
+    others wait and then find nothing left to do.
+    """
+    cfg = alembic_config(engine)
+    if engine.dialect.name != "postgresql":
+        command.upgrade(cfg, "head")
+        return
+    with engine.connect() as conn:
+        conn.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK_KEY})
+        conn.commit()
+        try:
+            cfg.attributes["connection"] = conn
+            command.upgrade(cfg, "head")
+        finally:
+            conn.rollback()
+            conn.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": MIGRATION_LOCK_KEY})
+            conn.commit()
 
 
 class Database:

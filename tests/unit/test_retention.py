@@ -99,8 +99,9 @@ async def test_purge_deletes_only_expired_scans_and_their_evidence(ctx: AppConte
 
     check = verify_chain(ctx.db)
     assert check.ok and check.redacted == 1
-    assert b"zqxexpired" not in _db_bytes(ctx)  # secure_delete + checkpoint
-    assert b"zqxkeep" in _db_bytes(ctx)
+    if ctx.db.engine.dialect.name == "sqlite":  # file-level check: SQLite only
+        assert b"zqxexpired" not in _db_bytes(ctx)  # secure_delete + checkpoint
+        assert b"zqxkeep" in _db_bytes(ctx)
 
 
 async def test_shared_artifacts_survive_until_last_reference(ctx: AppContext) -> None:
@@ -151,5 +152,6 @@ async def test_forget_erases_every_scan_that_found_or_mentioned_the_value(ctx: A
     assert forget_event.sensitive is None and forget_event.sensitive_digest
     for e in events:  # the value survives nowhere in the audit log
         assert "zqxalice" not in f"{e.target} {e.details} {e.sensitive}".lower()
-    assert b"zqxalice" not in _db_bytes(ctx).lower()
+    if ctx.db.engine.dialect.name == "sqlite":
+        assert b"zqxalice" not in _db_bytes(ctx).lower()
     assert verify_chain(ctx.db).ok
