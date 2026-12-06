@@ -42,7 +42,11 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then \
       cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca.pem; \
       export SSL_CERT_FILE=/tmp/ca.pem CURL_CA_BUNDLE=/tmp/ca.pem GIT_SSL_CAINFO=/tmp/ca.pem; fi; \
-    /build/scripts/install-tools.sh /opt/lynx-tools
+    /build/scripts/install-tools.sh /opt/lynx-tools; \
+    # The tools' own Python needs no pip at run time either.
+    rm -rf /opt/lynx-tools/python/*/lib/python3.*/site-packages/pip \
+      /opt/lynx-tools/python/*/lib/python3.*/site-packages/pip-*.dist-info \
+      /opt/lynx-tools/python/*/lib/python3.*/ensurepip /opt/lynx-tools/python/*/bin/pip*
 
 # --- Lynx Gaze itself ------------------------------------------------------------
 FROM base AS app
@@ -81,9 +85,15 @@ RUN --mount=type=secret,id=extra_ca,required=false \
       cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca.pem; \
       CA_OPT="-o Acquire::https::CAInfo=/tmp/ca.pem"; fi; \
     apt-get $CA_OPT update; \
+    # Security updates published since the base image was built (e.g. PAM, zlib).
+    apt-get $CA_OPT upgrade -y --no-install-recommends; \
     apt-get $CA_OPT install -y --no-install-recommends \
       libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core; \
     rm -rf /var/lib/apt/lists/* /tmp/ca.pem; \
+    # Nothing runs pip at run time (Holehe's self-update is refused by a shim), so
+    # remove it and its vendored libraries from the image.
+    rm -rf /usr/local/lib/python3.13/site-packages/pip /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
+      /usr/local/lib/python3.13/ensurepip /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13; \
     groupadd --gid 10001 lynx; \
     useradd --uid 10001 --gid lynx --no-create-home --shell /usr/sbin/nologin lynx; \
     mkdir -p /data && chown lynx:lynx /data; \
