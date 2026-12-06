@@ -1,0 +1,54 @@
+/* Lynx Gaze dashboard. No inline styles anywhere: the CSP allows only this file. */
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --ink: #1d2330; --muted: #5d6677; --line: #dde1e8;
+  --accent: #2456a6; --ok: #1f7a43; --warn: #9a6200; --bad: #b3261e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+a { color: var(--accent); }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 24px; background: #1d2330; }
+.topbar a, .topbar button.link { color: #e8ecf3; text-decoration: none; margin-left: 18px; }
+.topbar .brand { font-weight: 700; margin-left: 0; letter-spacing: .02em; }
+nav { display: flex; align-items: center; }
+main { max-width: 1280px; margin: 0 auto; padding: 18px 24px 40px; }
+footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 0 24px; }
+.banner { background: #fff7e0; border: 1px solid #f0d58a; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+.notice { background: #e8f1ff; border: 1px solid #b8cff5; padding: 8px 12px; border-radius: 6px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; margin: 16px 0; }
+.card.narrow { max-width: 460px; margin-left: auto; margin-right: auto; }
+.columns { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 16px; align-items: start; }
+.columns .card { margin: 0; }
+@media (max-width: 900px) { .columns { grid-template-columns: 1fr; } }
+h1 { font-size: 22px; margin: 0 0 12px; overflow-wrap: anywhere; }
+h2 { font-size: 18px; margin: 0 0 10px; }
+label { display: block; margin: 10px 0; }
+label.check { display: flex; gap: 8px; align-items: baseline; margin: 4px 0; }
+input:not([type=checkbox]), select, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; margin-top: 3px; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+button, .button { display: inline-block; background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; font: inherit; cursor: pointer; text-decoration: none; }
+button.danger { background: var(--bad); }
+button.link { background: none; padding: 0; }
+form.inline { display: inline; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+th { color: var(--muted); font-weight: 600; }
+td.clip { max-width: 420px; }
+.mono, code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.terms { background: var(--bg); padding: 12px; border-radius: 6px; }
+pre.attrs { background: var(--bg); padding: 8px; border-radius: 6px; margin: 6px 0; }
+.muted { color: var(--muted); }
+.error { color: var(--bad); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+.status { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; background: #eef0f4; }
+.status-completed, .status-ok, .status-healthy, .status-corroborated, .status-analyst_confirmed { background: #e3f4ea; color: var(--ok); }
+.status-completed_degraded, .status-partial, .status-degraded, .status-pending, .status-running, .status-unverified, .status-not_configured { background: #fff1d6; color: var(--warn); }
+.status-failed, .status-refused, .status-timeout, .status-unavailable, .status-contested, .status-cancelled { background: #fde7e5; color: var(--bad); }
+#graph { position: relative; height: 460px; border: 1px solid var(--line); border-radius: 6px; background: #fbfcfd; }
+/* What Cytoscape.js would otherwise inject as an inline <style> element. */
+.__________cytoscape_container { position: relative; }
+#graph-details { min-height: 2em; }

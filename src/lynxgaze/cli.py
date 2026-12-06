@@ -596,6 +596,48 @@ def worker(
 
 
 @app.command()
+def web(
+    config: ConfigOption = None,
+    host: Annotated[str | None, typer.Option(help="Address to listen on (web.host)")] = None,
+    port: Annotated[int | None, typer.Option(help="Port (web.port)")] = None,
+    worker: Annotated[
+        bool | None,
+        typer.Option(
+            "--worker/--no-worker",
+            help="Run the scan worker in this process (web.embedded_worker)",
+        ),
+    ] = None,
+) -> None:
+    """Serve the web dashboard. Scans it queues need a worker (`lynx worker` or --worker)."""
+    import uvicorn
+
+    from lynxgaze.config import load_settings
+    from lynxgaze.web import create_app
+
+    settings = load_settings(config)
+    updates: dict[str, object] = {}
+    if host is not None:
+        updates["host"] = host
+    if port is not None:
+        updates["port"] = port
+    if worker is not None:
+        updates["embedded_worker"] = worker
+    if updates:
+        settings.web = settings.web.model_copy(update=updates)
+    proxies = settings.web.trusted_proxies
+    typer.echo(f"Lynx Gaze dashboard on http://{settings.web.host}:{settings.web.port}/")
+    uvicorn.run(
+        create_app(settings),
+        host=settings.web.host,
+        port=settings.web.port,
+        proxy_headers=bool(proxies),
+        forwarded_allow_ips=",".join(proxies) if proxies else None,
+        server_header=False,
+        log_level=settings.log.level.lower(),
+    )
+
+
+@app.command()
 def scans(config: ConfigOption = None, limit: Annotated[int, typer.Option()] = 20) -> None:
     """List recent scans."""
     ctx = _context(config)

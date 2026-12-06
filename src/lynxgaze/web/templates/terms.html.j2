@@ -1,0 +1,18 @@
+{% extends "base.html.j2" %}
+{% block title %}Terms of use{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Terms of use <span class="muted">(version {{ terms_version }})</span></h1>
+  <pre class="terms">{{ terms_text }}</pre>
+  {% if accepted %}
+  <p class="ok">You have accepted these terms.</p>
+  {% else %}
+  <form method="post" action="/terms">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+    <label class="check"><input type="checkbox" name="accept" value="yes" required>
+      I have read these terms and will use Lynx Gaze only as they allow.</label>
+    <button type="submit">Accept and continue</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

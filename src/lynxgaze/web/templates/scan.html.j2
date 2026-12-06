@@ -1,0 +1,126 @@
+{% extends "base.html.j2" %}
+{% block title %}Scan {{ scan.seed_value }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ scan.seed_value }} <span class="muted">{{ scan.seed_type }}</span></h1>
+  <p id="scan-status" data-status-url="/scans/{{ scan.id }}/status"{% if active %} data-active="1"{% endif %}>
+    Status: <span class="status status-{{ scan.status }}">{{ scan.status }}</span>
+    {% if active %}<span class="muted">(updates automatically)</span>{% endif %}
+  </p>
+  {% if scan.refusal_reason %}<p class="error">Refused: {{ scan.refusal_reason }}</p>{% endif %}
+  <dl class="facts">
+    <dt>Purpose</dt><dd>{{ scan.purpose }}</dd>
+    <dt>Legal basis</dt><dd>{{ scan.legal_basis }}</dd>
+    {% if scan.scope_name %}<dt>Scope</dt><dd>{{ scan.scope_name }}</dd>{% endif %}
+    <dt>Operator</dt><dd>{{ scan.operator }}</dd>
+    <dt>Created</dt><dd>{{ scan.created_at|when }}</dd>
+    <dt>Finished</dt><dd>{{ scan.finished_at|when }}</dd>
+    <dt>Deleted after</dt><dd>{{ scan.expires_at|when }}</dd>
+    {% if parent %}<dt>Follow-up of</dt><dd><a href="/scans/{{ parent.id }}">{{ parent.seed_value }}</a></dd>{% endif %}
+  </dl>
+  <div class="actions">
+    {% if active %}
+    <form method="post" action="/scans/{{ scan.id }}/cancel" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+      <button type="submit">Cancel scan</button>
+    </form>
+    {% else %}
+    <a class="button" href="/scans/{{ scan.id }}/report.json">JSON</a>
+    <a class="button" href="/scans/{{ scan.id }}/report.graphml">GraphML</a>
+    <a class="button" href="/scans/{{ scan.id }}/report.html" target="_blank" rel="noopener">HTML</a>
+    <a class="button" href="/scans/{{ scan.id }}/report.pdf">PDF</a>
+    <form method="post" action="/scans/{{ scan.id }}/delete" class="inline" data-confirm="Delete this scan and its stored evidence? This cannot be undone.">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+      <button type="submit" class="danger">Delete</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+{% if report.tool_runs %}
+<section class="card">
+  <h2>Tools</h2>
+  <table>
+    <thead><tr><th>Tool</th><th>Version</th><th>Status</th><th>Duration</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for run in report.tool_runs %}
+      <tr>
+        <td>{{ run.adapter }}</td><td>{{ run.tool_version or '-' }}</td>
+        <td><span class="status status-{{ run.status }}">{{ run.status }}</span>{% if run.cache_hit %} <span class="muted">cached</span>{% endif %}</td>
+        <td>{% if run.duration_s is not none %}{{ '%.1f'|format(run.duration_s) }} s{% else %}-{% endif %}</td>
+        <td class="clip">{{ (run.error or '')[:300] }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if children %}
+<section class="card">
+  <h2>Follow-up scans ({{ children|length }})</h2>
+  <ul>{% for c in children %}<li><a href="/scans/{{ c.id }}">{{ c.seed_value }}</a> <span class="status status-{{ c.status }}">{{ c.status }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if entities %}
+<section class="card">
+  <h2>Graph</h2>
+  <div id="graph" data-graph-url="/scans/{{ scan.id }}/graph.json"></div>
+  <pre id="graph-details" class="muted">Click a node for details.</pre>
+</section>
+
+<section class="card">
+  <h2>Results ({{ report.summary.entities_by_status.items()|map('join', ': ')|join(', ') }})</h2>
+  <p class="muted">Unverified results come from one source only. Treat every result as a lead to check.</p>
+  {% if hidden_entities %}<p class="muted">Showing the {{ entities|length }} highest-scoring results; {{ hidden_entities }} more are in the downloadable reports.</p>{% endif %}
+  <table class="results">
+    <thead><tr><th>Result</th><th>Type</th><th>Status</th><th>Score</th><th>Sources</th></tr></thead>
+    <tbody>
+    {% for e in entities %}
+      <tr>
+        <td>
+          {% if e.key is web_url %}<a href="{{ e.key }}" rel="noopener noreferrer nofollow" target="_blank">{{ e.display }}</a>{% else %}{{ e.display }}{% endif %}
+          {% set fs = findings_by_entity.get(e.id, []) %}
+          {% if fs %}
+          <details><summary>{{ fs|length }} finding(s)</summary>
+            {% for f in fs %}<pre class="attrs">{{ f.adapter }} · {{ f.kind }} · {{ f.polarity }} · {{ '%.2f'|format(f.confidence) }}
+{{ to_json(f.attributes) }}</pre>{% endfor %}
+          </details>
+          {% endif %}
+        </td>
+        <td>{{ e.type }}</td>
+        <td><span class="status status-{{ e.status }}">{{ e.status or '-' }}</span></td>
+        <td>{{ '%.2f'|format(e.score or 0) }}</td>
+        <td>{{ e.sources|join(', ') }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% elif not active %}
+<section class="card"><p class="muted">No results.</p></section>
+{% endif %}
+
+{% if artifacts %}
+<section class="card">
+  <h2>Raw tool output</h2>
+  <table>
+    <thead><tr><th>Tool</th><th>File</th><th>Size</th><th>SHA-256</th></tr></thead>
+    <tbody>
+    {% for a in artifacts %}
+      <tr>
+        <td>{{ a.adapter }}</td>
+        <td><a href="/scans/{{ scan.id }}/artifacts/{{ a.sha256 }}" target="_blank" rel="noopener">{{ a.name }}</a></td>
+        <td>{{ a.size }} B</td><td class="mono">{{ a.sha256[:16] }}…</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ static('vendor/cytoscape.min.js') }}"></script>
+<script src="{{ static('app.js') }}"></script>
+{% endblock %}

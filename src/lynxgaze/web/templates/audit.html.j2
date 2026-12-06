@@ -1,0 +1,24 @@
+{% extends "base.html.j2" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Audit log</h1>
+  <p>
+  {% if chain.ok %}<span class="ok">Hash chain intact</span> ({{ chain.checked }} events, {{ chain.redacted }} with personal data erased by retention).
+  {% else %}<span class="error">Hash chain broken at event {{ chain.first_bad_seq }}: {{ chain.reason }}</span>{% endif %}
+  Checked {{ now|when }}. Showing the latest {{ events|length }} of {{ total }} events; personal data (seeds, purposes) is not shown here.
+  </p>
+  <table>
+    <thead><tr><th>#</th><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      <tr>
+        <td>{{ e.seq }}</td><td>{{ e.ts|when }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td>
+        <td class="mono">{% if e.subject_ref and e.action.startswith('scan.') %}<a href="/scans/{{ e.subject_ref }}">{{ e.target }}</a>{% else %}{{ e.target or '' }}{% endif %}</td>
+        <td class="clip mono">{{ to_json(e.details) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

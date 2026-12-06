@@ -1,0 +1,22 @@
+{% extends "base.html.j2" %}
+{% block title %}Tools{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Tools</h1>
+  <p class="muted">Queue: {% for status, n in queue.items() %}{{ status }} {{ n }}{% if not loop.last %}, {% endif %}{% else %}empty{% endfor %}. Health is checked at most once a minute.</p>
+  <table>
+    <thead><tr><th>Tool</th><th>State</th><th>Version</th><th>Seeds</th><th>Description</th></tr></thead>
+    <tbody>
+    {% for t in tools %}
+      <tr>
+        <td>{{ t.name }}</td>
+        <td>{% if t.health %}<span class="status status-{{ t.health.state.value }}">{{ t.health.state.value }}</span>{% else %}-{% endif %}</td>
+        <td>{{ (t.health.tool_version if t.health else None) or '-' }}</td>
+        <td>{{ t.seeds|join(', ') }}</td>
+        <td>{{ (t.health.detail if t.health and t.health.detail else t.description) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

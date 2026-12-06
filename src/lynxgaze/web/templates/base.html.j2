@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Lynx Gaze{% endblock %} · Lynx Gaze</title>
+{# The id stops Cytoscape.js from injecting its own style element, which the CSP
+   would block; app.css carries the one rule it wanted. #}
+<link rel="stylesheet" id="__________cytoscape_stylesheet" href="{{ static('app.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">Lynx Gaze</a>
+  {% if user %}
+  <nav>
+    <a href="/">Scans</a>
+    <a href="/tools">Tools</a>
+    {% if user.is_admin %}<a href="/audit">Audit log</a>{% endif %}
+    <a href="/account">{{ user.username }}</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+      <button type="submit" class="link">Log out</button>
+    </form>
+  </nav>
+  {% endif %}
+</header>
+<main>
+  <p class="banner">Authorized, lawful use only. Collect only public information, for the purpose you state. Every scan is recorded in the audit log.</p>
+  {% if message %}<p class="notice">{{ message }}</p>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer>Lynx Gaze {{ version }} · Results are leads to verify, not facts.</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

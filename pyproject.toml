@@ -19,6 +19,7 @@ dependencies = [
     "alembic==1.20.1",
     "dnspython==2.9.2",
     "email-validator==2.4.0",
+    "fastapi==0.165.2",
     "httpx==0.29.0",
     "jinja2==3.1.6",
     "networkx==3.7",
@@ -26,11 +27,13 @@ dependencies = [
     "psycopg[binary]==3.3.9",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
+    "python-multipart==0.0.34",
     "pyyaml==6.0.4",
     "sqlalchemy==2.1.10",
     "structlog==26.1.0",
     "tldextract==5.4.0",
     "typer==0.29.3",
+    "uvicorn==0.55.0",
     "weasyprint==70.0",
 ]
 
@@ -92,4 +95,8 @@ addopts = "-ra --strict-markers -m 'not network'"
 markers = [
     "network: needs internet access and the real upstream tools; skipped by default (run with -m network)",
 ]
-filterwarnings = ["error::DeprecationWarning:lynxgaze.*"]
+filterwarnings = [
+    "error::DeprecationWarning:lynxgaze.*",
+    # Starlette's test client recommends httpx2 over httpx; the tests keep httpx.
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]

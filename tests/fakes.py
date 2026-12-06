@@ -266,3 +266,30 @@ def fake_theharvester(bin_dir: Path, mode: str = "ok") -> Path:
         shutil.copy({str(HARVEST_JSONL)!r}, prefix + ".jsonl")
         """,
     )
+
+
+XSS = "<script>alert(1)</script>"
+
+
+def hostile_findings() -> list[Finding]:
+    """Findings whose text tries to inject HTML and JavaScript into a page."""
+
+    def url(key: str, display: str) -> Finding:
+        return Finding(
+            adapter="fake",
+            kind=FindingKind.ASSET_DISCOVERED,
+            polarity=Polarity.POSITIVE,
+            entity_type=EntityType.URL,
+            entity_key=key,
+            entity_display=display,
+            confidence=0.6,
+            attributes={"bio": '<img src=x onerror="alert(3)">', "link": "javascript:alert(4)"},
+        )
+
+    hostile = account_finding("fake", "x.com", "mozilla")
+    hostile = hostile.model_copy(update={"entity_display": XSS})
+    return [
+        hostile,
+        url("javascript:alert(2)//", "click me"),
+        url("https://example.com/<b>bold</b>", "https://example.com/<b>bold</b>"),
+    ]

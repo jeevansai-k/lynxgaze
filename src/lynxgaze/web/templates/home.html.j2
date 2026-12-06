@@ -1,0 +1,66 @@
+{% extends "base.html.j2" %}
+{% block title %}Scans{% endblock %}
+{% block content %}
+<div class="columns">
+<section class="card">
+  <h1>New scan</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/scans" class="scan-form">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+    <label>Seed <input name="seed" required maxlength="512" value="{{ values.get('seed', '') }}" placeholder="username, email, phone, domain, IP or URL"></label>
+    <label>Type
+      <select name="seed_type">
+        <option value="">detect automatically</option>
+        {% for t in seed_types %}<option value="{{ t.value }}"{% if values.get('seed_type') == t.value %} selected{% endif %}>{{ t.value }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Purpose (recorded in the audit log)
+      <textarea name="purpose" required minlength="10" maxlength="2000" rows="3">{{ values.get('purpose', '') }}</textarea>
+    </label>
+    <label>Legal basis
+      <select name="legal_basis" required>
+        <option value="">choose</option>
+        {% for b in legal_bases %}<option value="{{ b.value }}"{% if values.get('legal_basis') == b.value %} selected{% endif %}>{{ b.value }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset>
+      <legend>Tools (none ticked: every tool that handles the seed)</legend>
+      {% for t in tools %}
+      <label class="check"><input type="checkbox" name="tools" value="{{ t.name }}"{% if t.name in values.get('tools', []) %} checked{% endif %}> {{ t.name }} <span class="muted">{{ t.seeds|join(', ') }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <label class="check"><input type="checkbox" name="use_cache" value="yes"{% if values.get('use_cache') %} checked{% endif %}> Reuse recent results of the same tool and seed</label>
+    <label class="check"><input type="checkbox" name="pivot" value="yes"{% if values.get('pivot') %} checked{% endif %}> Also scan in-scope hosts this scan finds (depth 1; {{ pivot_types|join(' and ') }} seeds)</label>
+    <button type="submit">Queue scan</button>
+  </form>
+  {% if scopes %}
+  <details><summary>Authorized scopes</summary>
+    <ul>{% for s in scopes %}<li>{{ s.name }} ({{ s.authorization_ref }}): {{ (s.domains + s.cidrs|map('string')|list)|join(', ') }}</li>{% endfor %}</ul>
+  </details>
+  {% else %}
+  <p class="muted">No authorized scopes are configured, so domain and IP seeds are refused.</p>
+  {% endif %}
+</section>
+<section class="card wide">
+  <h1>{% if user.is_admin %}All scans{% else %}Your scans{% endif %}</h1>
+  {% if scans %}
+  <table>
+    <thead><tr><th>Created</th><th>Seed</th><th>Type</th><th>Status</th>{% if user.is_admin %}<th>Operator</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for s in scans %}
+      <tr>
+        <td>{{ s.created_at|when }}</td>
+        <td><a href="/scans/{{ s.id }}">{{ s.seed_value }}</a>{% if s.parent_scan_id %} <span class="muted">follow-up</span>{% endif %}</td>
+        <td>{{ s.seed_type }}</td>
+        <td><span class="status status-{{ s.status }}">{{ s.status }}</span></td>
+        {% if user.is_admin %}<td>{{ s.operator }}</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No scans yet.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

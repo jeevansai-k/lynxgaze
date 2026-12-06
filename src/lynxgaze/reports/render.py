@@ -73,13 +73,13 @@ _env = Environment(
 )
 
 
-def _is_web_url(value: object) -> bool:
+def is_web_url(value: object) -> bool:
     """Only http(s) URLs become links; tool output may contain javascript: or data: URLs."""
     return isinstance(value, str) and urlsplit(value).scheme in {"http", "https"}
 
 
-_env.tests["is_web_url"] = _is_web_url
-_env.filters["is_web_url"] = _is_web_url
+_env.tests["is_web_url"] = is_web_url
+_env.filters["is_web_url"] = is_web_url
 
 
 def to_html(report: Report, *, print_mode: bool = False) -> str:

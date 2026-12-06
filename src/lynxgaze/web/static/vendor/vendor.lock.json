@@ -1,0 +1,13 @@
+{
+  "_comment": "Third-party browser code shipped with the dashboard. Each file is taken unmodified from the npm tarball below (tarball integrity checked against the npm registry) and pinned by sha256; tests/unit/test_web.py verifies the hashes.",
+  "cytoscape.min.js": {
+    "package": "cytoscape",
+    "version": "3.35.0",
+    "license": "MIT",
+    "license_file": "cytoscape.LICENSE",
+    "tarball": "https://registry.npmjs.org/cytoscape/-/cytoscape-3.35.0.tgz",
+    "tarball_integrity": "sha512-sMvBIXiGMnhkCaWz2R06FwF/27MNlS+Tqvi17foO9UhnUg3XGZccKjxsvEqQFAQYMSSZmN5SxYzUYlQ0DOJJ3g==",
+    "path_in_tarball": "package/dist/cytoscape.min.js",
+    "sha256": "71fa9ebec21a7ca2c40cff6aacc30d1f6464e363662ad4b2c197e1adc770cd94"
+  }
+}
