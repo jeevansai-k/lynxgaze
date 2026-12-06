@@ -10,7 +10,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-1d1d1f"></a>
   <img alt="Python 3.12 to 3.14" src="https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-1d1d1f">
-  <img alt="Version 0.7.1" src="https://img.shields.io/badge/version-0.7.1-f0a830">
+  <img alt="Version 0.7.2" src="https://img.shields.io/badge/version-0.7.2-f0a830">
   <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-your%20data%20stays%20home-1f7a43">
 </p>
 

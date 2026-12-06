@@ -181,7 +181,7 @@
           "type": "string"
         },
         "version": {
-          "default": "0.7.1",
+          "default": "0.7.2",
           "title": "Version",
           "type": "string"
         }

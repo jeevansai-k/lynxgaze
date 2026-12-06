@@ -1,6 +1,6 @@
 [project]
 name = "lynxgaze"
-version = "0.7.1"
+version = "0.7.2"
 description = "Unified, guardrailed OSINT workspace that orchestrates open-source tools behind one interface."
 readme = "README.md"
 license = "Apache-2.0"
