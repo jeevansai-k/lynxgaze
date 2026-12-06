@@ -16,6 +16,7 @@ carry HTML or JavaScript. Defences, in layers:
 from __future__ import annotations
 
 import hmac
+import time
 from urllib.parse import urlsplit
 
 from starlette.datastructures import Headers, MutableHeaders
@@ -31,10 +32,14 @@ CSP = (
     "connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; "
     "base-uri 'none'"
 )
+#: Directives that do not fall back to default-src, so each policy sets them.
+_NO_FALLBACK = "frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
 #: HTML reports: their own inline styles, nothing else, no script (sandbox).
-REPORT_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+REPORT_CSP = (
+    f"sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; {_NO_FALLBACK}"
+)
 #: Raw tool output, shown as text.
-RAW_CSP = "sandbox; default-src 'none'"
+RAW_CSP = f"sandbox; default-src 'none'; {_NO_FALLBACK}"
 
 _COMMON_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -49,13 +54,19 @@ _COMMON_HEADERS = {
 _UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
+#: Body limit for every form except the scan form (which may carry an image).
+FORM_BODY_LIMIT = 64 * 1024
+UPLOAD_PATHS = frozenset({"/scans"})
+
+
 class SecurityMiddleware:
     """Adds security headers to every response; refuses cross-origin writes and
-    request bodies over ``max_body_bytes`` (before anything is read or spooled)."""
+    oversized request bodies before anything is read or spooled: ``upload_bytes``
+    for the scan form, 64 KiB for every other form."""
 
-    def __init__(self, app: ASGIApp, max_body_bytes: int = 1024 * 1024) -> None:
+    def __init__(self, app: ASGIApp, upload_bytes: int = 1024 * 1024) -> None:
         self.app = app
-        self.max_body_bytes = max_body_bytes
+        self.upload_bytes = upload_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -78,7 +89,8 @@ class SecurityMiddleware:
             if "chunked" in headers.get("transfer-encoding", "").lower():
                 return PlainTextResponse("a Content-Length is required", status_code=411)
             return None
-        if not length.isdigit() or int(length) > self.max_body_bytes:
+        limit = self.upload_bytes if scope.get("path") in UPLOAD_PATHS else FORM_BODY_LIMIT
+        if not length.isdigit() or int(length) > limit:
             return PlainTextResponse("request too large", status_code=413)
         return None
 
@@ -133,6 +145,43 @@ def safe_next(value: object) -> str:
         and not value.startswith("//")
         and "\\" not in value
         and len(value) <= 512
+        and all(" " < ch != "\x7f" for ch in value)  # no spaces or control characters
     ):
         return value
     return "/"
+
+
+class LoginThrottle:
+    """Failed logins per client address, in this process.
+
+    Account lockout stops guessing one account's password; this stops one
+    address from trying a few passwords on many accounts (password spraying).
+    Behind a reverse proxy, list it in ``web.trusted_proxies`` so the client's
+    real address is used.
+    """
+
+    def __init__(self, max_failures: int = 20, window_seconds: float = 900.0) -> None:
+        self.max_failures = max_failures
+        self.window = window_seconds
+        self._failures: dict[str, list[float]] = {}
+
+    def _recent(self, address: str, now: float) -> list[float]:
+        times = [t for t in self._failures.get(address, []) if now - t < self.window]
+        if times:
+            self._failures[address] = times
+        else:
+            self._failures.pop(address, None)
+        return times
+
+    def blocked(self, address: str, now: float | None = None) -> bool:
+        return len(self._recent(address, time.monotonic() if now is None else now)) >= (
+            self.max_failures
+        )
+
+    def failed(self, address: str, now: float | None = None) -> None:
+        now = time.monotonic() if now is None else now
+        self._recent(address, now)
+        self._failures.setdefault(address, []).append(now)
+        if len(self._failures) > 10_000:  # bound memory under a flood of addresses
+            oldest = min(self._failures, key=lambda a: self._failures[a][-1])
+            self._failures.pop(oldest, None)

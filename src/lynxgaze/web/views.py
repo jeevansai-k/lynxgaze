@@ -206,10 +206,19 @@ async def login(request: Request) -> Response:
             _login_page, request, error="The form expired. Please try again.", status_code=400
         )
     state = state_of(request)
+    address = request.client.host if request.client else "unknown"
+    if state.login_throttle.blocked(address):
+        return await run_in_threadpool(
+            _login_page,
+            request,
+            error="Too many failed logins from your address. Try again in 15 minutes.",
+            status_code=429,
+        )
     user = await run_in_threadpool(
         state.accounts.authenticate, str(form.get("username", "")), str(form.get("password", ""))
     )
     if user is None:
+        state.login_throttle.failed(address)
         return await run_in_threadpool(
             _login_page,
             request,

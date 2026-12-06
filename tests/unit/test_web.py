@@ -498,3 +498,66 @@ def test_purge_sweeps_uploads_no_scan_uses(settings: Settings) -> None:
         assert not old.exists() and fresh.exists()  # a scan may be about to use it
     finally:
         ctx.close()
+
+
+# -- hardening from the security assessment ------------------------------------------
+
+
+def test_form_bodies_are_capped_except_the_scan_form(web: Web) -> None:
+    csrf = _login(web, "alice")
+    big = {"csrf_token": csrf, "padding": "x" * 100_000}
+    assert web.client.post("/login", data=big).status_code == 413
+    assert web.client.post("/terms", data=big).status_code == 413
+    scan = web.client.post("/scans", data=big)  # may carry an image: larger limit
+    assert scan.status_code == 400
+
+
+def test_failed_logins_are_throttled_per_address(web: Web) -> None:
+    from lynxgaze.web.security import LoginThrottle
+
+    web.state.login_throttle = LoginThrottle(max_failures=3)
+    for _ in range(3):
+        page = web.client.get("/login")
+        bad = web.client.post(
+            "/login",
+            data={
+                "username": "bob",
+                "password": "not the password",
+                "csrf_token": _csrf(page.text),
+            },
+        )
+        assert bad.status_code == 401
+    page = web.client.get("/login")
+    right = web.client.post(
+        "/login", data={"username": "alice", "password": PASSWORD, "csrf_token": _csrf(page.text)}
+    )
+    assert right.status_code == 429 and "Too many failed logins" in right.text
+
+
+def test_login_throttle_window() -> None:
+    from lynxgaze.web.security import LoginThrottle
+
+    throttle = LoginThrottle(max_failures=2, window_seconds=60)
+    throttle.failed("10.0.0.1", now=0)
+    throttle.failed("10.0.0.1", now=1)
+    assert throttle.blocked("10.0.0.1", now=2)
+    assert not throttle.blocked("10.0.0.2", now=2)
+    assert not throttle.blocked("10.0.0.1", now=62)  # the failures have aged out
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "//evil.example",
+        "/\\evil.example",
+        "/\t/evil.example",
+        "/a b",
+        "/x\r\nSet-Cookie: a=b",
+        "https://evil.example",
+    ],
+)
+def test_unsafe_next_values_go_home(value: str) -> None:
+    from lynxgaze.web.security import safe_next
+
+    assert safe_next(value) == "/"
+    assert safe_next("/scans/" + "a" * 32) == "/scans/" + "a" * 32

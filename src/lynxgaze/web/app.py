@@ -30,7 +30,7 @@ from lynxgaze.engine.orchestrator import Orchestrator
 from lynxgaze.engine.queue import JobQueue
 from lynxgaze.log import get_logger
 from lynxgaze.reports.render import is_web_url
-from lynxgaze.web.security import SecurityMiddleware, safe_next
+from lynxgaze.web.security import LoginThrottle, SecurityMiddleware, safe_next
 from lynxgaze.worker import Worker
 
 log = get_logger(__name__)
@@ -60,6 +60,7 @@ class WebState:
     orchestrator: Orchestrator
     queue: JobQueue
     templates: Jinja2Templates
+    login_throttle: LoginThrottle = field(default_factory=LoginThrottle)
     health: tuple[float, list[HealthReport]] | None = None
     health_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -147,7 +148,7 @@ def create_app(settings: Settings, *, adapters: dict[str, Adapter] | None = None
     )
     app.add_middleware(
         SecurityMiddleware,
-        max_body_bytes=int((settings.web.max_upload_mb + 1) * 1024 * 1024),
+        upload_bytes=int((settings.web.max_upload_mb + 1) * 1024 * 1024),
     )
     app.mount("/static", StaticFiles(packages=[("lynxgaze.web", "static")]), name="static")
     app.include_router(views.router)
