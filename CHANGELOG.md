@@ -11,8 +11,8 @@ From a security assessment of the whole project
 ### Fixed
 - RDAP followed any redirect a registry sent (SSRF): now only https to public
   addresses, checked hop by hop, at most five.
-- The data directory was readable by other local users: created with mode 700,
-  `lynx doctor` warns otherwise.
+- The data directory was readable by other local users: created with mode 700
+  (also the Docker image's `/data` volume), `lynx doctor` warns otherwise.
 - The Docker image now applies Debian security updates and no longer contains
   pip and its vendored libraries.
 - Maigret's soupsieve raised to 4.1.4 (CVE-2026-126190, -126191, -126193).
