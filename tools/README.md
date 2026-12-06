@@ -17,6 +17,12 @@ uv run pytest -m network          # live check against real sites
 Then record new fixtures under the new version (see `tests/fixtures/CAPTURE.md`),
 re-run the unit tests, and update `THIRD_PARTY_NOTICES.md`.
 
+If `tools/<name>.overrides` exists, add `--override tools/<name>.overrides` to the
+compile command. It forces dependency versions over the tool's own constraints,
+for example a security fix the tool's latest release does not allow yet; each
+line says why and when it can go. Check every lock for known vulnerabilities with
+`uvx pip-audit -r tools/<name>.txt --disable-pip --no-deps`.
+
 ## Tools pinned to a git commit
 
 When a tool's fixes never reached PyPI, `tools/<name>.in` names the tool as

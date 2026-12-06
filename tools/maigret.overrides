@@ -1,0 +1,6 @@
+# Versions forced over Maigret 0.6.7's own constraints (uv pip compile --override).
+# soupsieve: 0.6.7 pins <3.0, but 2.x has CVE-2026-126190, CVE-2026-126191 and
+# CVE-2026-126193 (fixed in 3.0.2 / 4.0). Maigret's main branch already allows
+# ^4.0 on Python >= 3.11.5 (commit 4ed975e5db7d, 2026-12-02); drop this line
+# once a release includes it.
+soupsieve==4.1.4
