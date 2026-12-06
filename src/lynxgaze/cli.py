@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import signal
 import sys
 from datetime import date
 from importlib.resources import files
@@ -451,6 +452,40 @@ def tools(
                 f"{name:<{widths[0]}}  {state:<{widths[1]}}  {version:<{widths[2]}}  "
                 f"circuit={circuit:<{widths[3]}}  [{seeds}] {detail}"
             )
+    finally:
+        ctx.close()
+
+
+async def _run_worker(ctx: AppContext, *, once: bool) -> None:
+    from lynxgaze.worker import Worker
+
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        loop.add_signal_handler(sig, stop.set)
+    try:
+        await Worker(ctx).run(stop, once=once)
+    finally:
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            loop.remove_signal_handler(sig)
+
+
+@app.command()
+def worker(
+    config: ConfigOption = None,
+    concurrency: Annotated[
+        int | None, typer.Option(min=1, max=32, help="Scans run at the same time")
+    ] = None,
+    once: Annotated[
+        bool, typer.Option("--once", help="Exit when the queue is empty instead of waiting")
+    ] = False,
+) -> None:
+    """Run the scans queued by the web app until stopped (SIGTERM or Ctrl-C)."""
+    ctx = _context(config)
+    if concurrency is not None:
+        ctx.settings.worker = ctx.settings.worker.model_copy(update={"concurrency": concurrency})
+    try:
+        asyncio.run(_run_worker(ctx, once=once))
     finally:
         ctx.close()
 

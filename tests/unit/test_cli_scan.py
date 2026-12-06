@@ -72,3 +72,34 @@ def test_tools_command_reports_health(tmp_path: Path, tools_bin: Path) -> None:
     lines = {line.split()[0]: line for line in result.stdout.splitlines()}
     assert "healthy" in lines["sherlock"] and "0.16.2" in lines["sherlock"]
     assert "unavailable" in lines["maigret"]
+
+
+def test_worker_command_runs_queued_scans(tmp_path: Path, tools_bin: Path) -> None:
+    from lynxgaze.classify import normalize
+    from lynxgaze.context import AppContext
+    from lynxgaze.domain import LegalBasis, ScanStatus, SeedType
+    from lynxgaze.engine.orchestrator import Orchestrator, ScanRequest
+    from lynxgaze.storage.models import Scan
+
+    fake_sherlock(tools_bin)
+    fake_maigret(tools_bin)
+    cfg = _config(tmp_path, tools_bin)
+    assert runner.invoke(app, ["init", "-c", str(cfg), "--accept-terms"]).exit_code == 0
+    ctx = AppContext.from_config(cfg)
+    try:
+        submitted = Orchestrator(ctx).submit(
+            ScanRequest(
+                normalize("mozilla", SeedType.USERNAME), "queued from the web", LegalBasis.OTHER
+            )
+        )
+    finally:
+        ctx.close()
+    result = runner.invoke(app, ["worker", "-c", str(cfg), "--once"])
+    assert result.exit_code == 0, result.output
+    ctx = AppContext.from_config(cfg)
+    try:
+        with ctx.db.session() as session:
+            scan = session.get(Scan, submitted.scan_id)
+            assert scan is not None and scan.status == ScanStatus.COMPLETED
+    finally:
+        ctx.close()
