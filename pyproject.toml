@@ -53,6 +53,7 @@ packages = ["src/lynxgaze"]
 dev = [
     "jsonschema==4.26.0",
     "mypy==2.4.1",
+    "playwright==1.63.0",
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
     "ruff==0.17.6",
@@ -91,9 +92,10 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "-ra --strict-markers -m 'not network'"
+addopts = "-ra --strict-markers -m 'not network and not browser'"
 markers = [
     "network: needs internet access and the real upstream tools; skipped by default (run with -m network)",
+    "browser: drives a real Chromium through Playwright; skipped by default (run with -m browser)",
 ]
 filterwarnings = [
     "error::DeprecationWarning:lynxgaze.*",
