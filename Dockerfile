@@ -91,6 +91,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 COPY --from=tools /opt/lynx-tools /opt/lynx-tools
 COPY --from=app /app/.venv /app/.venv
 COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /usr/share/doc/lynxgaze/
+EXPOSE 8000
 USER lynx
 WORKDIR /data
 VOLUME ["/data"]

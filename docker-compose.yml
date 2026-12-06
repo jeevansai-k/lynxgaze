@@ -1,35 +1,100 @@
-# One command to build and use Lynx Gaze:
-#   docker compose build
-#   docker compose run --rm lynx init                 # accept the terms once
-#   docker compose run --rm lynx scan <username> -p "<purpose>" -l <legal-basis>
+# Lynx Gaze with Docker Compose: PostgreSQL, the web dashboard and a scan worker.
 #
-# Results, raw tool output and the audit log live in the `lynx-data` volume.
-# Optional: put a lynxgaze.yaml next to this file and uncomment the config mount.
+#   1. cp .env.example .env    and fill in both passwords (.env is never committed)
+#   2. docker compose up -d --build
+#   3. open http://127.0.0.1:8000 and log in as "admin"
+#
+# The dashboard listens on 127.0.0.1 only. To reach it from other machines, put a
+# TLS reverse proxy in front and set web.secure_cookies: always.
+#
+# The command line uses the same database:
+#   docker compose run --rm lynx scan <username> -p "<purpose>" -l <legal-basis>
+#   docker compose run --rm lynx user add <name> --role analyst
+#
+# Results, raw tool output and the audit log live in the `lynx-data` and
+# `pg-data` volumes. Optional: mount a lynxgaze.yaml (scopes, tool settings) and
+# set LYNX_CONFIG, as shown below.
+name: lynxgaze
+
+x-lynx: &lynx
+  build: .
+  image: lynxgaze:0.5.0
+  init: true
+  environment: &lynx-env
+    LYNX_DATABASE_URL: postgresql+psycopg://lynx:${LYNX_DB_PASSWORD:?set LYNX_DB_PASSWORD in .env}@db:5432/lynx
+    LYNX_OPERATOR: ${LYNX_OPERATOR:-analyst}
+    # Optional API keys, passed through from .env or your shell (never write them here).
+    LYNX_SECRET_SHODAN_API_KEY: ${LYNX_SECRET_SHODAN_API_KEY:-}
+    LYNX_SECRET_CENSYS_API_TOKEN: ${LYNX_SECRET_CENSYS_API_TOKEN:-}
+    LYNX_SECRET_VIRUSTOTAL_API_KEY: ${LYNX_SECRET_VIRUSTOTAL_API_KEY:-}
+    LYNX_SECRET_TINEYE_API_KEY: ${LYNX_SECRET_TINEYE_API_KEY:-}
+    # LYNX_CONFIG: /config/lynxgaze.yaml
+  volumes:
+    - lynx-data:/data
+    # - ./lynxgaze.yaml:/config/lynxgaze.yaml:ro
+  read_only: true
+  tmpfs:
+    - /tmp:size=512m,mode=1777
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    db:
+      condition: service_healthy
+
 services:
-  lynx:
-    build: .
-    image: lynxgaze:0.5.0
-    init: true
-    stdin_open: true
-    tty: true
+  db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     environment:
-      LYNX_OPERATOR: ${LYNX_OPERATOR:-analyst}
-      # Optional API keys, passed through from your shell (never write them here).
-      LYNX_SECRET_SHODAN_API_KEY: ${LYNX_SECRET_SHODAN_API_KEY:-}
-      LYNX_SECRET_CENSYS_API_TOKEN: ${LYNX_SECRET_CENSYS_API_TOKEN:-}
-      LYNX_SECRET_VIRUSTOTAL_API_KEY: ${LYNX_SECRET_VIRUSTOTAL_API_KEY:-}
-      LYNX_SECRET_TINEYE_API_KEY: ${LYNX_SECRET_TINEYE_API_KEY:-}
-      # LYNX_CONFIG: /config/lynxgaze.yaml
+      POSTGRES_USER: lynx
+      POSTGRES_PASSWORD: ${LYNX_DB_PASSWORD:?set LYNX_DB_PASSWORD in .env}
+      POSTGRES_DB: lynx
     volumes:
-      - lynx-data:/data
-      # - ./lynxgaze.yaml:/config/lynxgaze.yaml:ro
-    read_only: true
-    tmpfs:
-      - /tmp:size=512m,mode=1777
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lynx -d lynx"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    # No published port: only the services below reach the database.
+
+  web:
+    <<: *lynx
+    command: ["web", "--host", "0.0.0.0", "--port", "8000", "--no-worker"]
+    environment:
+      <<: *lynx-env
+      # Creates the first admin ("admin") when no account exists yet.
+      LYNX_SECRET_ADMIN_PASSWORD: ${LYNX_SECRET_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    pids_limit: 256
+    mem_limit: 1g
+    restart: unless-stopped
+
+  worker:
+    <<: *lynx
+    command: ["worker"]
+    # Running scans get worker.shutdown_grace_seconds (20 s) to finish on stop.
+    stop_grace_period: 40s
     pids_limit: 512
     mem_limit: 4g
+    restart: unless-stopped
+
+  lynx:
+    <<: *lynx
+    profiles: [cli]
+    stdin_open: true
+    tty: true
 
 volumes:
   lynx-data:
+  pg-data:
