@@ -1,8 +1,7 @@
 # Lynx Gaze
 
 Lynx Gaze is an open-source OSINT workspace. You give it one seed (a username,
-email address, phone number, domain or IP address today; image seeds are
-planned) and it runs every
+email address, phone number, domain, IP address, URL or image) and it runs every
 relevant open-source tool in parallel, merges their results into one entity
 graph, scores how much the tools agree, and writes one report. Guardrails are
 built in: terms acceptance, a recorded purpose for every scan, authorized
@@ -10,7 +9,7 @@ scopes, a tamper-evident audit log and a retention limit. Use it from the
 command line, or from a web dashboard with logins, a scan queue and an entity
 graph.
 
-**Status: milestone M6 (0.6.0).** The plan,
+**Status: milestone M7 (0.7.0).** The plan,
 the verified tool inventory and the roadmap are in [docs/PLAN.md](docs/PLAN.md).
 Read [ETHICS.md](ETHICS.md) before use.
 
@@ -66,7 +65,7 @@ To install the tools somewhere else, pass another prefix and set
 | domain | Amass, theHarvester, dnsrecords, rdap (+ VirusTotal, Shodan with keys) | Must be inside an active scope. Passive only: Amass `-rigid`, theHarvester restricted to passive keyless infrastructure sources; discovered hosts are never contacted |
 | IP | dnsrecords (PTR), rdap (+ Shodan, Censys, VirusTotal with keys) | Must be inside an active scope (CIDR) |
 | URL | VirusTotal (with key) | Lookup only; nothing is submitted |
-| image | TinEye (with key, off by default) | Uploads the image to TinEye; enable explicitly |
+| image | ExifTool (offline); TinEye (with key, off by default) | ExifTool keeps camera, software, dates and authorship; GPS and serial numbers are withheld unless enabled. TinEye uploads the image; enable explicitly. In the dashboard, upload the file |
 | name | none | Classified, policy-checked and audited |
 
 ### Optional API keys
@@ -234,14 +233,17 @@ The offline tests drive the real adapters with fake tool binaries that replay
 recorded output (`tests/fixtures/`), including crashes, hangs and changed
 output formats.
 
-## Known limitations (M6)
+## Known limitations (M7)
 
 * The Shodan, Censys, VirusTotal and TinEye adapters were built from the vendors'
   official client libraries and tested against mocked responses only: no API
   keys were available. Live behaviour is untested until you add a key
   (`uv run pytest -m network` then runs one request per tool).
-* Name seeds run no tools; images only with TinEye (ExifTool arrives in M7).
-  The dashboard does not accept image seeds yet (no upload form).
+* Name seeds run no tools.
+* Image metadata is easy to edit or strip: ExifTool's results describe the file,
+  they do not prove where, when or by whom a picture was taken.
+* SpiderFoot is not integrated. The plan made it conditional on a fresh health
+  check, which it did not pass; see docs/PLAN.md.
 * The dashboard has no JSON API or API tokens; automation uses the CLI.
 * Login lockout is per account, not per client address, and there is no
   two-factor login. There is no built-in TLS (see Web dashboard).

@@ -25,11 +25,13 @@ labelled set of recorded results; until then, treat the score as a ranking aid.
 | Shodan, Censys | open ports and services seen by the scanner | 0.85 |
 | VirusTotal | reputation data for the seed | 0.90 |
 | TinEye | page showing a copy of the image | 0.80 |
+| ExifTool | metadata embedded in the image file | 0.90 |
 
 Methodologies (for the same-method discount): `username-probe` (Sherlock,
 Maigret, WhatsMyName), `resolved-enumeration` (Amass), `passive-aggregation`
 (theHarvester), `dns`, `rdap`, `internet-scan` (Shodan, Censys), `reputation`
-(VirusTotal), `reverse-image-search` (TinEye), `email-registration-probe`,
+(VirusTotal), `reverse-image-search` (TinEye), `file-metadata` (ExifTool),
+`email-registration-probe`,
 `numbering-plan`.
 | any | absent / inconclusive | 0.00 |
 

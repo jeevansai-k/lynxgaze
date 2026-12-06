@@ -1,6 +1,6 @@
 # Lynx Gaze: verification report and plan
 
-Status: approved 2026-12-05. Licence decision: **Apache-2.0**. Done: M0, M1, M2 (0.2.0), M3 (0.3.0), M4 (0.4.0), M5 (0.5.0), M6 (0.6.0). Changed in
+Status: approved 2026-12-05. Licence decision: **Apache-2.0**. Done: M0, M1, M2 (0.2.0), M3 (0.3.0), M4 (0.4.0), M5 (0.5.0), M6 (0.6.0), M7 (0.7.0, without SpiderFoot; see below). Changed in
 M6: HTMX was dropped; the only dynamic part, status polling, is a few lines of
 `app.js`, which keeps third-party browser code to Cytoscape.js alone.
 
@@ -93,7 +93,31 @@ credited, never relicensed.
 | M4 ✅ | Amass passive, theHarvester passive, RDAP + DNS | Out-of-scope refused; blocked sources cannot be enabled |
 | M5 ✅ | Shodan, Censys Platform, VirusTotal, TinEye | Mocked API tests; live use untested until keys exist |
 | M6 ✅ | FastAPI, worker, Postgres, auth, dashboard, `docker compose up`, depth-1 infrastructure follow-ups | Playwright smoke test; hostile tool output escaped |
-| M7 | ExifTool image seeds; SpiderFoot optional profile | Size limits; no network for ExifTool |
+| M7 ✅ | ExifTool image seeds, dashboard uploads; SpiderFoot not added (re-check below) | Size limits; no network for ExifTool |
+
+## SpiderFoot re-check (2026-12-06)
+
+The plan made SpiderFoot conditional on a fresh health check of the
+`poppopjmp/spiderfoot` fork. Checked from a shallow clone of its default branch:
+
+* Licence MIT. Default branch at tag `v6.1.0`, last commit 2026-06-02: no
+  commits in the six months since.
+* No published container images: even the "core" deployment (PostgreSQL,
+  Redis, API, Celery worker, frontend) builds three images from source; the
+  full stack is 23+ containers, including AI agents, an LLM gateway, Qdrant and
+  MinIO.
+* 311 module files, including breach and leaked-credential sources
+  (`sfp_dehashed`, `sfp_haveibeenpwned`, `sfp_intelx`, `sfp_leakix`) that
+  Lynx Gaze's ethics exclude, so every scan would need a strict module
+  allowlist that the fork's API would have to enforce.
+* Most of its passive infrastructure modules duplicate tools Lynx Gaze already
+  runs (DNS, certificate transparency, RDAP/WHOIS, Shodan, VirusTotal).
+
+Decision: not integrated in 0.7.0. Running a dormant, 5-to-23-container
+platform beside Lynx Gaze, and testing an adapter against it, costs more than
+the little it would add. It can be revisited if the fork becomes active again or
+publishes images; an adapter would use its REST API (`POST /scans`,
+`GET /scans/{id}/events`) with an allowlist of passive infrastructure modules.
 
 ## Risk register
 

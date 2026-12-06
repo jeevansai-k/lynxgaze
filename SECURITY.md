@@ -26,7 +26,8 @@ return. The main threats and controls:
 | Session theft | Random 256-bit session tokens in HttpOnly cookies; the database stores only their SHA-256; sessions expire and end on password change or account disable; `Secure` cookies over HTTPS (`web.secure_cookies`) |
 | Password guessing | scrypt hashes; an account is locked after `web.login_max_failures` wrong passwords; unknown users take as long to reject and are not logged. Lockout is per account, not per address |
 | Seeing other users' data | Analysts see only their own scans; other scans answer 404. Admins see every scan and the audit log |
-| Server-side file access through the dashboard | Image seeds cannot be typed into the scan form, so a path never makes a tool read a server file |
+| Server-side file access through the dashboard | Typed paths are refused; images come only as uploads, which must start with a supported image signature and are stored under their sha256, never the client's file name |
+| Malicious image files | The latest ExifTool (13.65), pinned by sha256, runs in the sandbox (process limits, timeout, output cap) with Perl's `socket`/`connect` disabled; files over `max_file_mb` are refused before it runs; uploads over `web.max_upload_mb` are refused before the request body is read |
 | Exposure of the stack | Compose publishes the dashboard on 127.0.0.1 only and does not publish PostgreSQL; there is no built-in TLS, so remote access needs a TLS reverse proxy |
 | A tool leaving processes behind | Each run's environment carries a unique marker; when the tool exits, its process group and every process still carrying the marker are stopped (Amass's engine daemonizes and would otherwise keep running and listening on 127.0.0.1:4000) |
 | A tool updating itself | Tools run with a `pip` shim first on their PATH that refuses installs (Holehe tries to `pip install --upgrade` itself when PyPI has a newer release); the attempt is reported as a failure |

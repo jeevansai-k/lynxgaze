@@ -13,6 +13,7 @@ at the versions pinned, with hashes, in `tools/<name>.txt`.
 
 | OWASP Amass | 5.1.3 (release binary, sha256 in `tools/binaries.lock`) | Apache-2.0 | https://github.com/owasp-amass/amass |
 | theHarvester | 5.0.0 at commit `68795778ae45529921457023e94c5cc3238abfdf` | **GPL-2.0-only** | https://github.com/laramies/theHarvester (exact source: that commit) |
+| ExifTool (Image::ExifTool) | 13.65 (release tarball, sha256 in `tools/perl.lock`) | Same terms as Perl: Artistic License or GPL-1.0-or-later | https://exiftool.org (exact source: that tarball) |
 
 theHarvester runs in its own virtualenv on a uv-managed CPython 3.14
 (python-build-standalone, PSF-2.0 and bundled licences), installed under
@@ -26,7 +27,10 @@ its 2024 Facebook module imports without declaring it. Lynx Gaze never imports
 Holehe. An image containing Holehe must be distributed with Holehe's licence
 and its corresponding source (the commit above) or a written offer for it.
 
-Tools planned for later milestones include ExifTool (Perl Artistic or GPL).
+ExifTool is unpacked under `/opt/lynx-tools/perl` and run by Perl as a
+separate program; its README with the licence statement is installed at
+`/opt/lynx-tools/licenses/exiftool/README`. Lynx Gaze's own `LynxNoNet.pm`,
+loaded before it to block network access, is Apache-2.0.
 
 ## External services
 

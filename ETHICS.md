@@ -33,6 +33,9 @@ below are part of the product, not optional extras.
   TinEye uploads the image, so it is off by default even with a key.
   VirusTotal is used for lookups only; nothing is submitted, because
   submissions are shared with VirusTotal's community.
+* Reveal where a photo was taken, or link photos to one camera, by default.
+  ExifTool's GPS coordinates and device serial numbers are withheld unless an
+  operator enables them in the configuration; only their presence is noted.
 * Look up who owns a phone number. Phone seeds get offline numbering-plan facts
   only.
 * Access private accounts or non-public systems.

@@ -3,6 +3,29 @@
 All notable changes. Versions follow semantic versioning; before 1.0, minor
 versions may change the database schema (migrations run automatically).
 
+## 0.7.0 (2026-12-06) — M7: image metadata
+
+### Added
+- ExifTool 13.65 for image seeds, offline. Installed from the release tarball
+  (sha256 from exiftool.org) through `tools/perl.lock`, and run through a
+  wrapper that blocks Perl's `socket` and `connect`. Only allowlisted tags are
+  kept (file type, camera, software, dates, authorship, rights, description,
+  editing history); file-system tags are dropped; GPS and device identifiers
+  are withheld unless `include_gps` / `include_serial_numbers` is set; the raw
+  output is not stored. Files over `max_file_mb` (50) are refused.
+- Image uploads in the dashboard (up to `web.max_upload_mb`, default 20 MB),
+  stored by content hash and deleted with the last scan that uses them.
+- `LYNX_INSTALL_ONLY` limits `scripts/install-tools.sh` to some sections.
+
+### Changed
+- Image entities are keyed by content hash (`sha256:...`) instead of the file
+  path, so the same image matches across scans and local paths stay out of
+  results.
+
+### Not added
+- SpiderFoot: the fresh health check the plan required was not passed (see
+  docs/PLAN.md).
+
 ## 0.6.0 (2026-12-06) — M6: web dashboard, worker, PostgreSQL
 
 ### Added

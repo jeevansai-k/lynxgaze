@@ -80,6 +80,7 @@ web:
   trusted_proxies: []      # reverse proxy IPs whose X-Forwarded-* headers are trusted
   embedded_worker: false   # also run the scan worker inside the web process
   bootstrap_admin: admin   # created at first start from LYNX_SECRET_ADMIN_PASSWORD
+  max_upload_mb: 20        # largest image upload
 
 # Scan worker (`lynx worker`) that runs the scans queued from the dashboard.
 worker:
@@ -163,6 +164,12 @@ adapters:
     enabled: true
     options:
       daily_request_limit: 450   # the public API allows 500/day and 4/minute
+  exiftool:                    # image metadata, offline (network blocked)
+    enabled: true
+    options:
+      max_file_mb: 50
+      include_gps: false           # true keeps GPS coordinates (can locate a person)
+      include_serial_numbers: false  # true keeps camera/lens serials and owner names
   tineye:                      # uploads the image to TinEye: off unless you turn it on
     enabled: false
     options:
