@@ -35,6 +35,7 @@ from lynxgaze.domain import (
     SeedType,
 )
 from lynxgaze.engine.ratelimit import HostRateLimiter
+from lynxgaze.netguard import get_following_safe_redirects
 
 BOOTSTRAP = {
     "dns": "https://data.iana.org/rdap/dns.json",
@@ -268,8 +269,9 @@ class RdapAdapter(Adapter):
     async def _get(
         self, client: httpx.AsyncClient, limiter: HostRateLimiter, url: str
     ) -> httpx.Response:
-        await limiter.acquire(url)
-        response = await client.get(url)
+        # Registries redirect between each other; every hop must be https to a
+        # public host (no internal network, no cloud metadata service).
+        response = await get_following_safe_redirects(client, url, on_request=limiter.acquire)
         if response.status_code == 429:
             retry = response.headers.get("retry-after", "")
             limiter.pause(url, float(retry) if retry.isdigit() else 60.0)
@@ -297,7 +299,7 @@ class RdapAdapter(Adapter):
         headers = {"Accept": "application/rdap+json"}
         timeout = float(self.options.get("timeout", 20))
         async with httpx.AsyncClient(
-            transport=self.transport, timeout=timeout, headers=headers, follow_redirects=True
+            transport=self.transport, timeout=timeout, headers=headers, follow_redirects=False
         ) as client:
             try:
                 bootstrap = await self._bootstrap(client, limiter, kind)

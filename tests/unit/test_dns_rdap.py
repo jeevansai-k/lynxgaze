@@ -167,3 +167,59 @@ async def test_rdap_rate_limit_and_not_found(rdap_adapter: RdapAdapter, tmp_path
     rdap_adapter.transport = rdap_transport(hits, status=404)
     missing = await rdap_adapter.run(normalize("example.com", SeedType.DOMAIN), _ctx(tmp_path))
     assert missing.status is RunStatus.OK and missing.findings == []
+
+
+def _redirecting(hits: list[str], location: str) -> httpx.MockTransport:
+    """Bootstrap as usual; the registry answers with a redirect to ``location``."""
+    inner = rdap_transport(hits)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url.endswith((".json",)) and "/rdap/" in url and "iana" in url:
+            return inner.handle_request(request)
+        if "rdap.verisign.com" in url:
+            hits.append(url)
+            return httpx.Response(302, headers={"Location": location})
+        return inner.handle_request(request)
+
+    return httpx.MockTransport(handler)
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        "http://169.254.169.254/latest/meta-data/",  # cloud metadata, plain http
+        "https://169.254.169.254/latest/meta-data/",
+        "https://127.0.0.1:8000/scans",  # the dashboard itself
+        "https://[::ffff:10.0.0.5]/",  # private address written as IPv6
+        "https://db/",  # a compose service name
+        "https://metadata.google.internal/computeMetadata/v1/",
+        "file:///etc/passwd",
+    ],
+)
+async def test_rdap_refuses_redirects_into_internal_networks(
+    rdap_adapter: RdapAdapter, tmp_path: Path, location: str
+) -> None:
+    hits: list[str] = []
+    rdap_adapter.transport = _redirecting(hits, location)
+    result = await rdap_adapter.run(normalize("example.com", SeedType.DOMAIN), _ctx(tmp_path))
+    assert result.status is RunStatus.FAILED and "refused redirect" in (result.error or "")
+    assert not any(h.startswith(location.split("/latest")[0]) for h in hits if "verisign" not in h)
+
+
+async def test_rdap_follows_redirects_between_public_registries(
+    rdap_adapter: RdapAdapter, tmp_path: Path
+) -> None:
+    hits: list[str] = []
+    rdap_adapter.transport = _redirecting(hits, "https://8.8.8.8/rdap/domain/example.com")
+    result = await rdap_adapter.run(normalize("example.com", SeedType.DOMAIN), _ctx(tmp_path))
+    assert result.status is RunStatus.OK, result.error
+    assert any(h.startswith("https://8.8.8.8/") for h in hits)
+
+
+async def test_rdap_stops_redirect_loops(rdap_adapter: RdapAdapter, tmp_path: Path) -> None:
+    hits: list[str] = []
+    loop = "https://rdap.verisign.com/com/v1/domain/example.com"
+    rdap_adapter.transport = _redirecting(hits, loop)
+    result = await rdap_adapter.run(normalize("example.com", SeedType.DOMAIN), _ctx(tmp_path))
+    assert result.status is RunStatus.FAILED and "more than 5 redirects" in (result.error or "")
