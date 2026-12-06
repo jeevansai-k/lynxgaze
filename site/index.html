@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1018" media="(prefers-color-scheme: dark)">
+<title>Lynx Gaze · The accountable OSINT workspace</title>
+<meta name="description" content="Lynx Gaze runs Sherlock, Maigret, Amass, theHarvester, ExifTool and more on one seed, in parallel and sandboxed, merges the results into one scored graph, and records why you looked. Open source, self-hosted, Apache-2.0.">
+<meta property="og:title" content="Lynx Gaze · The accountable OSINT workspace">
+<meta property="og:description" content="One seed. Every open-source OSINT tool that understands it. One scored graph, and an audit trail of why you looked.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://jeevansai-k.github.io/lynxgaze/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://jeevansai-k.github.io/lynxgaze/">
+<link rel="canonical" href="https://jeevansai-k.github.io/lynxgaze/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="Lynx Gaze, back to top">
+      <img src="favicon.svg" alt="" width="28" height="28">
+      <span>Lynx Gaze</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#seeds">Tools</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#guardrails">Guardrails</a></li>
+        <li><a href="#dashboard">Dashboard</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a class="nav-gh" href="https://github.com/jeevansai-k/lynxgaze">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Open-source OSINT workspace · Self-hosted · Apache-2.0</p>
+      <h1>Every public trace.<br>One accountable view.</h1>
+      <p class="lead">Lynx Gaze sends one seed to every open-source intelligence tool that understands it, in parallel and sandboxed. It merges what they find into a single scored graph, and keeps a tamper-evident record of why you looked.</p>
+      <div class="actions">
+        <a class="button primary" href="#install">Install with Docker</a>
+        <a class="button" href="https://github.com/jeevansai-k/lynxgaze">View the source</a>
+      </div>
+      <p class="fine">Runs on your machine. Your findings never leave it.</p>
+    </div>
+    <div class="hero-art">
+      <svg class="iris" viewBox="0 0 400 400" role="img" aria-labelledby="iris-title">
+  <title id="iris-title">A result graph shaped like an eye: one seed in the centre, the accounts and hosts found around it</title>
+  <g class="iris-lines"><line x1="200" y1="200" x2="200.0" y2="24.0"/><line x1="200" y1="200" x2="245.6" y2="30.0"/><line x1="200" y1="200" x2="288.0" y2="47.6"/><line x1="200" y1="200" x2="324.5" y2="75.5"/><line x1="200" y1="200" x2="352.4" y2="112.0"/><line x1="200" y1="200" x2="370.0" y2="154.4"/><line x1="200" y1="200" x2="376.0" y2="200.0"/><line x1="200" y1="200" x2="370.0" y2="245.6"/><line x1="200" y1="200" x2="352.4" y2="288.0"/><line x1="200" y1="200" x2="324.5" y2="324.5"/><line x1="200" y1="200" x2="288.0" y2="352.4"/><line x1="200" y1="200" x2="245.6" y2="370.0"/><line x1="200" y1="200" x2="200.0" y2="376.0"/><line x1="200" y1="200" x2="154.4" y2="370.0"/><line x1="200" y1="200" x2="112.0" y2="352.4"/><line x1="200" y1="200" x2="75.5" y2="324.5"/><line x1="200" y1="200" x2="47.6" y2="288.0"/><line x1="200" y1="200" x2="30.0" y2="245.6"/><line x1="200" y1="200" x2="24.0" y2="200.0"/><line x1="200" y1="200" x2="30.0" y2="154.4"/><line x1="200" y1="200" x2="47.6" y2="112.0"/><line x1="200" y1="200" x2="75.5" y2="75.5"/><line x1="200" y1="200" x2="112.0" y2="47.6"/><line x1="200" y1="200" x2="154.4" y2="30.0"/><line x1="200" y1="200" x2="200.0" y2="82.0"/><line x1="200" y1="200" x2="240.4" y2="89.1"/><line x1="200" y1="200" x2="275.8" y2="109.6"/><line x1="200" y1="200" x2="302.2" y2="141.0"/><line x1="200" y1="200" x2="316.2" y2="179.5"/><line x1="200" y1="200" x2="316.2" y2="220.5"/><line x1="200" y1="200" x2="302.2" y2="259.0"/><line x1="200" y1="200" x2="275.8" y2="290.4"/><line x1="200" y1="200" x2="240.4" y2="310.9"/><line x1="200" y1="200" x2="200.0" y2="318.0"/><line x1="200" y1="200" x2="159.6" y2="310.9"/><line x1="200" y1="200" x2="124.2" y2="290.4"/><line x1="200" y1="200" x2="97.8" y2="259.0"/><line x1="200" y1="200" x2="83.8" y2="220.5"/><line x1="200" y1="200" x2="83.8" y2="179.5"/><line x1="200" y1="200" x2="97.8" y2="141.0"/><line x1="200" y1="200" x2="124.2" y2="109.6"/><line x1="200" y1="200" x2="159.6" y2="89.1"/><line x1="200" y1="200" x2="200.0" y2="138.0"/><line x1="200" y1="200" x2="226.9" y2="144.1"/><line x1="200" y1="200" x2="248.5" y2="161.3"/><line x1="200" y1="200" x2="260.4" y2="186.2"/><line x1="200" y1="200" x2="260.4" y2="213.8"/><line x1="200" y1="200" x2="248.5" y2="238.7"/><line x1="200" y1="200" x2="226.9" y2="255.9"/><line x1="200" y1="200" x2="200.0" y2="262.0"/><line x1="200" y1="200" x2="173.1" y2="255.9"/><line x1="200" y1="200" x2="151.5" y2="238.7"/><line x1="200" y1="200" x2="139.6" y2="213.8"/><line x1="200" y1="200" x2="139.6" y2="186.2"/><line x1="200" y1="200" x2="151.5" y2="161.3"/><line x1="200" y1="200" x2="173.1" y2="144.1"/></g>
+  <g class="iris-ring iris-outer"><circle class="d-u" cx="200.0" cy="24.0" r="3.4"/><circle class="d-u" cx="215.3" cy="24.7" r="3.4"/><circle class="d-c" cx="230.6" cy="26.7" r="3.4"/><circle class="d-u" cx="245.6" cy="30.0" r="3.4"/><circle class="d-u" cx="260.2" cy="34.6" r="3.4"/><circle class="d-u" cx="274.4" cy="40.5" r="3.4"/><circle class="d-u" cx="288.0" cy="47.6" r="3.4"/><circle class="d-u" cx="300.9" cy="55.8" r="3.4"/><circle class="d-u" cx="313.1" cy="65.2" r="3.4"/><circle class="d-u" cx="324.5" cy="75.5" r="3.4"/><circle class="d-u" cx="334.8" cy="86.9" r="3.4"/><circle class="d-u" cx="344.2" cy="99.1" r="3.4"/><circle class="d-u" cx="352.4" cy="112.0" r="3.4"/><circle class="d-c" cx="359.5" cy="125.6" r="3.4"/><circle class="d-u" cx="365.4" cy="139.8" r="3.4"/><circle class="d-u" cx="370.0" cy="154.4" r="3.4"/><circle class="d-c" cx="373.3" cy="169.4" r="3.4"/><circle class="d-n" cx="375.3" cy="184.7" r="3.4"/><circle class="d-u" cx="376.0" cy="200.0" r="3.4"/><circle class="d-u" cx="375.3" cy="215.3" r="3.4"/><circle class="d-n" cx="373.3" cy="230.6" r="3.4"/><circle class="d-u" cx="370.0" cy="245.6" r="3.4"/><circle class="d-c" cx="365.4" cy="260.2" r="3.4"/><circle class="d-u" cx="359.5" cy="274.4" r="3.4"/><circle class="d-u" cx="352.4" cy="288.0" r="3.4"/><circle class="d-u" cx="344.2" cy="300.9" r="3.4"/><circle class="d-u" cx="334.8" cy="313.1" r="3.4"/><circle class="d-c" cx="324.5" cy="324.5" r="3.4"/><circle class="d-u" cx="313.1" cy="334.8" r="3.4"/><circle class="d-u" cx="300.9" cy="344.2" r="3.4"/><circle class="d-c" cx="288.0" cy="352.4" r="3.4"/><circle class="d-u" cx="274.4" cy="359.5" r="3.4"/><circle class="d-u" cx="260.2" cy="365.4" r="3.4"/><circle class="d-u" cx="245.6" cy="370.0" r="3.4"/><circle class="d-u" cx="230.6" cy="373.3" r="3.4"/><circle class="d-u" cx="215.3" cy="375.3" r="3.4"/><circle class="d-c" cx="200.0" cy="376.0" r="3.4"/><circle class="d-u" cx="184.7" cy="375.3" r="3.4"/><circle class="d-u" cx="169.4" cy="373.3" r="3.4"/><circle class="d-u" cx="154.4" cy="370.0" r="3.4"/><circle class="d-u" cx="139.8" cy="365.4" r="3.4"/><circle class="d-u" cx="125.6" cy="359.5" r="3.4"/><circle class="d-c" cx="112.0" cy="352.4" r="3.4"/><circle class="d-c" cx="99.1" cy="344.2" r="3.4"/><circle class="d-u" cx="86.9" cy="334.8" r="3.4"/><circle class="d-u" cx="75.5" cy="324.5" r="3.4"/><circle class="d-u" cx="65.2" cy="313.1" r="3.4"/><circle class="d-c" cx="55.8" cy="300.9" r="3.4"/><circle class="d-c" cx="47.6" cy="288.0" r="3.4"/><circle class="d-u" cx="40.5" cy="274.4" r="3.4"/><circle class="d-n" cx="34.6" cy="260.2" r="3.4"/><circle class="d-u" cx="30.0" cy="245.6" r="3.4"/><circle class="d-u" cx="26.7" cy="230.6" r="3.4"/><circle class="d-c" cx="24.7" cy="215.3" r="3.4"/><circle class="d-u" cx="24.0" cy="200.0" r="3.4"/><circle class="d-u" cx="24.7" cy="184.7" r="3.4"/><circle class="d-u" cx="26.7" cy="169.4" r="3.4"/><circle class="d-c" cx="30.0" cy="154.4" r="3.4"/><circle class="d-c" cx="34.6" cy="139.8" r="3.4"/><circle class="d-u" cx="40.5" cy="125.6" r="3.4"/><circle class="d-c" cx="47.6" cy="112.0" r="3.4"/><circle class="d-u" cx="55.8" cy="99.1" r="3.4"/><circle class="d-c" cx="65.2" cy="86.9" r="3.4"/><circle class="d-u" cx="75.5" cy="75.5" r="3.4"/><circle class="d-u" cx="86.9" cy="65.2" r="3.4"/><circle class="d-u" cx="99.1" cy="55.8" r="3.4"/><circle class="d-c" cx="112.0" cy="47.6" r="3.4"/><circle class="d-n" cx="125.6" cy="40.5" r="3.4"/><circle class="d-u" cx="139.8" cy="34.6" r="3.4"/><circle class="d-c" cx="154.4" cy="30.0" r="3.4"/><circle class="d-u" cx="169.4" cy="26.7" r="3.4"/><circle class="d-c" cx="184.7" cy="24.7" r="3.4"/></g>
+  <g class="iris-ring iris-middle"><circle class="d-u" cx="200.0" cy="82.0" r="4.2"/><circle class="d-u" cx="220.5" cy="83.8" r="4.2"/><circle class="d-u" cx="240.4" cy="89.1" r="4.2"/><circle class="d-c" cx="259.0" cy="97.8" r="4.2"/><circle class="d-c" cx="275.8" cy="109.6" r="4.2"/><circle class="d-u" cx="290.4" cy="124.2" r="4.2"/><circle class="d-c" cx="302.2" cy="141.0" r="4.2"/><circle class="d-c" cx="310.9" cy="159.6" r="4.2"/><circle class="d-c" cx="316.2" cy="179.5" r="4.2"/><circle class="d-c" cx="318.0" cy="200.0" r="4.2"/><circle class="d-c" cx="316.2" cy="220.5" r="4.2"/><circle class="d-u" cx="310.9" cy="240.4" r="4.2"/><circle class="d-c" cx="302.2" cy="259.0" r="4.2"/><circle class="d-c" cx="290.4" cy="275.8" r="4.2"/><circle class="d-c" cx="275.8" cy="290.4" r="4.2"/><circle class="d-u" cx="259.0" cy="302.2" r="4.2"/><circle class="d-c" cx="240.4" cy="310.9" r="4.2"/><circle class="d-c" cx="220.5" cy="316.2" r="4.2"/><circle class="d-c" cx="200.0" cy="318.0" r="4.2"/><circle class="d-u" cx="179.5" cy="316.2" r="4.2"/><circle class="d-u" cx="159.6" cy="310.9" r="4.2"/><circle class="d-u" cx="141.0" cy="302.2" r="4.2"/><circle class="d-c" cx="124.2" cy="290.4" r="4.2"/><circle class="d-c" cx="109.6" cy="275.8" r="4.2"/><circle class="d-c" cx="97.8" cy="259.0" r="4.2"/><circle class="d-u" cx="89.1" cy="240.4" r="4.2"/><circle class="d-u" cx="83.8" cy="220.5" r="4.2"/><circle class="d-c" cx="82.0" cy="200.0" r="4.2"/><circle class="d-c" cx="83.8" cy="179.5" r="4.2"/><circle class="d-c" cx="89.1" cy="159.6" r="4.2"/><circle class="d-c" cx="97.8" cy="141.0" r="4.2"/><circle class="d-c" cx="109.6" cy="124.2" r="4.2"/><circle class="d-c" cx="124.2" cy="109.6" r="4.2"/><circle class="d-c" cx="141.0" cy="97.8" r="4.2"/><circle class="d-c" cx="159.6" cy="89.1" r="4.2"/><circle class="d-c" cx="179.5" cy="83.8" r="4.2"/></g>
+  <g class="iris-ring iris-inner"><circle class="d-c" cx="200.0" cy="138.0" r="5.4"/><circle class="d-c" cx="226.9" cy="144.1" r="5.4"/><circle class="d-u" cx="248.5" cy="161.3" r="5.4"/><circle class="d-c" cx="260.4" cy="186.2" r="5.4"/><circle class="d-c" cx="260.4" cy="213.8" r="5.4"/><circle class="d-c" cx="248.5" cy="238.7" r="5.4"/><circle class="d-c" cx="226.9" cy="255.9" r="5.4"/><circle class="d-c" cx="200.0" cy="262.0" r="5.4"/><circle class="d-u" cx="173.1" cy="255.9" r="5.4"/><circle class="d-c" cx="151.5" cy="238.7" r="5.4"/><circle class="d-u" cx="139.6" cy="213.8" r="5.4"/><circle class="d-c" cx="139.6" cy="186.2" r="5.4"/><circle class="d-c" cx="151.5" cy="161.3" r="5.4"/><circle class="d-c" cx="173.1" cy="144.1" r="5.4"/></g>
+  <circle class="iris-pupil" cx="200" cy="200" r="22"/>
+  <circle class="iris-glint" cx="192" cy="191" r="5"/>
+</svg>
+    </div>
+  </div>
+</section>
+
+<section class="shot" aria-labelledby="shot-title">
+  <div class="wrap">
+    <h2 id="shot-title" class="visually-hidden">The dashboard</h2>
+    <figure class="frame">
+      <img src="assets/dashboard-scan.webp" width="1600" height="1388" loading="eager" alt="The Lynx Gaze dashboard showing a completed scan: purpose, legal basis, operator and retention date, Maigret and Sherlock both finished, and a ring-shaped graph of the accounts they found around the seed.">
+      <figcaption>A brand-presence scan of the public handle <code>mozilla</code>: every result ringed around the seed, green where two tools agree. Demo instance, replaying output recorded from real Sherlock and Maigret runs.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="seeds" aria-labelledby="seeds-title">
+  <div class="wrap">
+    <p class="eyebrow">One seed in</p>
+    <h2 id="seeds-title">Every tool that understands it, at once.</h2>
+    <p class="section-lead">Type a username, an email address, a phone number, a domain, an IP address or a URL, or upload an image. Lynx Gaze works out which it is and runs everything that applies.</p>
+    <ul class="seed-grid">
+      <li class="seed"><h3>Username</h3><p>Sherlock and Maigret check hundreds of sites; WhatsMyName joins if you switch it on.</p></li>
+      <li class="seed"><h3>Email</h3><p>Holehe checks where an address is registered, with password recovery never triggered.</p></li>
+      <li class="seed"><h3>Phone</h3><p>Region, line type and original carrier from libphonenumber, entirely offline.</p></li>
+      <li class="seed"><h3>Domain</h3><p>Amass and theHarvester map subdomains passively; DNS records and RDAP fill in the rest.</p></li>
+      <li class="seed"><h3>IP address</h3><p>Reverse DNS and RDAP, plus Shodan, Censys and VirusTotal when you add your keys.</p></li>
+      <li class="seed"><h3>URL</h3><p>VirusTotal reputation, as a lookup only: nothing you scan is ever submitted.</p></li>
+      <li class="seed"><h3>Image</h3><p>ExifTool reads camera, software, dates and authorship offline; TinEye finds copies if you enable it.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section alt" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2 id="how-title">Five steps, the same every time.</h2>
+    <ol class="steps">
+      <li><h3>Classify</h3><p>The seed's type is detected and its value validated before any tool sees it.</p></li>
+      <li><h3>Check</h3><p>Terms accepted, purpose and legal basis recorded, domains and IPs matched to an authorized scope.</p></li>
+      <li><h3>Run</h3><p>Each tool in its own sandbox: no shell, a private home, resource limits and a hard timeout. One broken tool never sinks the scan.</p></li>
+      <li><h3>Correlate</h3><p>Results are normalized, deduplicated and scored. When independent tools agree, a lead becomes <em>corroborated</em>.</p></li>
+      <li><h3>Report</h3><p>JSON, GraphML, HTML and PDF, with every finding traced to the raw tool output, stored by its SHA-256.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="evidence" aria-labelledby="evidence-title">
+  <div class="wrap">
+    <div class="split-text">
+      <div>
+        <p class="eyebrow">Evidence, not guesses</p>
+        <h2 id="evidence-title">Leads you can defend.</h2>
+        <p class="section-lead">A username found by one tool is a lead. Found by two tools that work differently, it is corroborated. When tools disagree, Lynx Gaze says so. Only a person can mark a result confirmed.</p>
+      </div>
+      <dl class="statuses">
+        <div><dt><span class="pill pill-u">unverified</span></dt><dd>One source. Check it.</dd></div>
+        <div><dt><span class="pill pill-c">corroborated</span></dt><dd>Independent tools agree.</dd></div>
+        <div><dt><span class="pill pill-x">contested</span></dt><dd>The tools disagree.</dd></div>
+      </dl>
+    </div>
+    <figure class="frame">
+      <img src="assets/dashboard-results.webp" width="1600" height="779" loading="lazy" alt="A results table: accounts such as mozilla on bsky.app, dailymotion.com and disqus.com, each marked corroborated by Maigret and Sherlock with a score of 0.77.">
+      <figcaption>The same handle on two sites is never presented as the same person. Each row opens to the findings behind it.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="guardrails" aria-labelledby="guardrails-title">
+  <div class="wrap">
+    <p class="eyebrow">Guardrails</p>
+    <h2 id="guardrails-title">Built to say no.</h2>
+    <p class="section-lead">Powerful lookups deserve accountability. These controls are part of the engine, not a setting you can forget.</p>
+    <ul class="rails">
+      <li><h3>Purpose on record</h3><p>Every scan states why, and on what legal basis. No purpose, no scan.</p></li>
+      <li><h3>Scoped infrastructure</h3><p>Domains and IPs must fall inside an authorization you configured, which can carry an end date.</p></li>
+      <li><h3>Tamper-evident audit log</h3><p>A hash chain covers every scan, download and deletion. <code>lynx audit verify</code> spots any edit.</p></li>
+      <li><h3>Retention and erasure</h3><p>Results expire after 30 days by default. <code>lynx forget</code> answers erasure requests.</p></li>
+      <li><h3>Sensitive sites withheld</h3><p>Accounts on adult, dating, health, religious and political platforms are never collected.</p></li>
+      <li><h3>No location by default</h3><p>GPS coordinates and camera serial numbers in images are withheld unless you opt in.</p></li>
+      <li><h3>No break-ins</h3><p>No breach data, no leaked credentials, no logins, no password-reset tricks.</p></li>
+      <li><h3>Person seeds never pivot</h3><p>Follow-up scans are for infrastructure only, one level deep, inside the same scope.</p></li>
+    </ul>
+    <p class="fine">Designed with India's DPDP Act 2023, the IT Act and the GDPR in mind. Lynx Gaze does not make a use lawful; the person running it does. Read <a href="https://github.com/jeevansai-k/lynxgaze/blob/main/ETHICS.md">what it will not do</a>.</p>
+  </div>
+</section>
+
+<section class="section" id="dashboard" aria-labelledby="dashboard-title">
+  <div class="wrap split reverse">
+    <figure class="frame">
+      <img src="assets/dashboard-home.webp" width="1600" height="1075" loading="lazy" alt="The dashboard home page with the new scan form on the left, offering a seed, an image upload, the purpose, a legal basis and a choice of tools, and the list of scans on the right.">
+    </figure>
+    <div>
+      <p class="eyebrow">For teams</p>
+      <h2 id="dashboard-title">A dashboard that remembers who asked.</h2>
+      <ul class="ticks">
+        <li>Personal logins with analyst and admin roles. Analysts see only their own scans.</li>
+        <li>Scans wait in a PostgreSQL queue; a worker runs them, and you can cancel one mid-flight.</li>
+        <li>Image uploads, live status, the result graph, raw tool output and every report format.</li>
+        <li>One command starts PostgreSQL, the dashboard and a worker with Docker Compose.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="security" aria-labelledby="security-title">
+  <div class="wrap">
+    <p class="eyebrow">Security</p>
+    <h2 id="security-title">Every answer is treated as hostile.</h2>
+    <div class="facts">
+      <div><h3>Sandboxed tools</h3><p>Argument lists only, the seed after <code>--</code>, a cleared environment, process limits, and every leftover process stopped.</p></div>
+      <div><h3>A strict page policy</h3><p>Escaped templates and a Content Security Policy with no inline code, checked in a real browser on every change.</p></div>
+      <div><h3>Checked in the open</h3><p>Dependency audits, a secret scan and static analysis run in CI. The latest assessment is <a href="https://github.com/jeevansai-k/lynxgaze/blob/main/docs/security-assessment-2026-12.md">published</a>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="install" aria-labelledby="install-title">
+  <div class="wrap">
+    <p class="eyebrow">Get started</p>
+    <h2 id="install-title">Running in a few minutes.</h2>
+    <div class="install">
+      <div class="install-step">
+        <h3>With Docker Compose <span class="tag">Recommended</span></h3>
+        <p>PostgreSQL, the dashboard and a worker. Needs Docker with Compose.</p>
+        <div class="code"><div class="code-bar">Terminal</div><pre><code>git clone https://github.com/jeevansai-k/lynxgaze.git
+cd lynxgaze
+cp .env.example .env
+# in .env, set LYNX_DB_PASSWORD
+# and LYNX_SECRET_ADMIN_PASSWORD
+docker compose up -d --build</code></pre></div>
+        <p>Then open <code>http://127.0.0.1:8000</code> and sign in as <code>admin</code>.</p>
+      </div>
+      <div class="install-step">
+        <h3>From source</h3>
+        <p>The command line on Linux, with Python 3.12 or newer and <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+        <div class="code"><div class="code-bar">Terminal</div><pre><code>uv sync
+scripts/install-tools.sh /opt/lynx-tools
+uv run lynx init
+uv run lynx scan mozilla \
+  --purpose "Brand presence check for our org" \
+  --legal-basis own_assets</code></pre></div>
+        <p>Run <code>uv run lynx web --worker</code> for the dashboard on one machine.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="faq" aria-labelledby="faq-title">
+  <div class="wrap narrow">
+    <p class="eyebrow">Questions</p>
+    <h2 id="faq-title">Worth asking before you start.</h2>
+    <details>
+      <summary>Is Lynx Gaze a hosted service?</summary>
+      <p>No. It is open-source software you run yourself. Scans, results and the audit log stay in your own database and data directory.</p>
+    </details>
+    <details>
+      <summary>What leaves my machine?</summary>
+      <p>The requests each tool makes to the sites it checks, and, only if you add keys, lookups to Shodan, Censys and VirusTotal. TinEye receives an image only when you switch it on.</p>
+    </details>
+    <details>
+      <summary>Is it legal to use?</summary>
+      <p>That depends on what you look up and why. Lynx Gaze records a purpose and legal basis for every scan, enforces scopes for infrastructure and deletes data on schedule, but the responsibility stays with you.</p>
+    </details>
+    <details>
+      <summary>What will it never do?</summary>
+      <p>Track people, de-anonymize them, use breach data, log in anywhere, trigger password resets, or follow leads from a person automatically. The full list is in <a href="https://github.com/jeevansai-k/lynxgaze/blob/main/ETHICS.md">ETHICS.md</a>.</p>
+    </details>
+    <details>
+      <summary>Which tools does it bundle?</summary>
+      <p>Sherlock, Maigret, Holehe, WhatsMyName, OWASP Amass, theHarvester, ExifTool and libphonenumber, each pinned and run as its own program, plus optional Shodan, Censys, VirusTotal and TinEye. Their authors and licences are credited in <a href="https://github.com/jeevansai-k/lynxgaze/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p><strong>Lynx Gaze</strong> · Apache-2.0 · Version 0.7.1</p>
+    <ul>
+      <li><a href="https://github.com/jeevansai-k/lynxgaze">Source</a></li>
+      <li><a href="https://github.com/jeevansai-k/lynxgaze/blob/main/ETHICS.md">Ethics</a></li>
+      <li><a href="https://github.com/jeevansai-k/lynxgaze/blob/main/SECURITY.md">Security</a></li>
+      <li><a href="https://github.com/jeevansai-k/lynxgaze/blob/main/CHANGELOG.md">Changelog</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
