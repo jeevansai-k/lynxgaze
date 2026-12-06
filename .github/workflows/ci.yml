@@ -25,3 +25,31 @@ jobs:
       - run: uv run ruff check src tests
       - run: uv run mypy
       - run: uv run pytest
+
+  postgres-and-browser:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+        env:
+          # A throwaway database for this job only.
+          POSTGRES_USER: lynx
+          POSTGRES_PASSWORD: lynx-ci
+          POSTGRES_DB: lynx
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lynx" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - name: Test suite on PostgreSQL
+        run: uv run pytest
+        env:
+          LYNX_TEST_DATABASE_URL: postgresql+psycopg://lynx:lynx-ci@127.0.0.1:5432/lynx
+      - run: uv run playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: uv run pytest -m browser
