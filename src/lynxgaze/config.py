@@ -132,6 +132,13 @@ class RateLimitSettings(_Strict):
     )
 
 
+class PivotSettings(_Strict):
+    """Depth-1 follow-up scans of in-scope infrastructure (opt-in per scan)."""
+
+    #: Most follow-up scans one scan may start; the highest-scoring hosts go first.
+    max_children: int = Field(default=20, ge=1, le=500)
+
+
 class WorkerSettings(_Strict):
     """The background worker that runs scans queued by the web app."""
 
@@ -214,6 +221,7 @@ class Settings(BaseSettings):
     rate_limit: RateLimitSettings = Field(default_factory=RateLimitSettings)
     adapters: dict[str, AdapterSettings] = Field(default_factory=_default_adapters)
     worker: WorkerSettings = Field(default_factory=WorkerSettings)
+    pivot: PivotSettings = Field(default_factory=PivotSettings)
 
     @field_validator("adapters", mode="before")
     @classmethod

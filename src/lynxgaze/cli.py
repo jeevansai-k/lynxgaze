@@ -347,6 +347,14 @@ def scan(
     formats: Annotated[
         str, typer.Option("--format", "-f", help="Comma-separated: json, graphml, html")
     ] = DEFAULT_FORMATS,
+    pivot: Annotated[
+        bool,
+        typer.Option(
+            "--pivot",
+            help="Also scan the in-scope domains, hostnames and IPs found (depth 1; "
+            "domain and IP seeds only)",
+        ),
+    ] = False,
 ) -> None:
     """Run every applicable tool on SEED and write the reports."""
     report_formats = _parse_formats(formats)
@@ -377,6 +385,7 @@ def scan(
             legal_basis=legal_basis,
             tools=tuple(tool or ()),
             use_cache=not no_cache,
+            pivot=pivot,
         )
         try:
             outcome = asyncio.run(orchestrator.scan(request))
@@ -407,6 +416,13 @@ def scan(
             by_status = build_report(session, stored).summary.entities_by_status if stored else {}
         counts = ", ".join(f"{k}: {v}" for k, v in sorted(by_status.items()))
         typer.echo(f"results: {counts or 'none'}")
+        if outcome.children:
+            typer.echo(f"follow-up scans ({len(outcome.children)}, see `lynx report <id>`):")
+            with ctx.db.session() as session:
+                for child_id in outcome.children:
+                    child = repo.get_scan(session, child_id)
+                    if child is not None:
+                        typer.echo(f"  {child.id}  {child.status:<18} {child.seed_value}")
         typer.echo("reports:")
         _export(ctx, outcome.scan_id, out, report_formats, pdf_optional=formats == DEFAULT_FORMATS)
     finally:

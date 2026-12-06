@@ -103,3 +103,29 @@ def test_worker_command_runs_queued_scans(tmp_path: Path, tools_bin: Path) -> No
             assert scan is not None and scan.status == ScanStatus.COMPLETED
     finally:
         ctx.close()
+
+
+def test_scan_pivot_runs_in_scope_follow_ups(tmp_path: Path, tools_bin: Path) -> None:
+    from ..fakes import fake_theharvester
+
+    fake_theharvester(tools_bin)
+    cfg = tmp_path / "lynxgaze.yaml"
+    cfg.write_text(
+        f"operator: tester\ndata_dir: {tmp_path / 'data'}\n"
+        f"sandbox:\n  tools_bin_dirs: [{tools_bin}]\n"
+        f"adapters:\n  theHarvester:\n    binary: {tools_bin / 'theHarvester'}\n"
+        "pivot:\n  max_children: 2\n"
+        "scope:\n  scopes:\n    - name: client\n      authorization_ref: SOW-7\n"
+        "      domains: [example.com]\n"
+    )
+    assert runner.invoke(app, ["init", "-c", str(cfg), "--accept-terms"]).exit_code == 0
+    base = ["scan", "-c", str(cfg), "-p", "attack surface review", "-l", "authorized_engagement"]
+    result = runner.invoke(
+        app, [*base, "example.com", "--tool", "theHarvester", "--pivot", "-f", "json"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "follow-up scans (2" in result.stdout
+    assert "over the limit of 2 follow-up scans" in result.stdout
+    refused = runner.invoke(app, [*base, "mozilla", "--type", "username", "--pivot"])
+    assert refused.exit_code != 0
+    assert "domain and IP seeds only" in refused.output

@@ -43,6 +43,7 @@ from lynxgaze.domain import (
     SeedType,
     utcnow,
 )
+from lynxgaze.engine import pivot
 from lynxgaze.engine.breaker import CircuitBreaker
 from lynxgaze.engine.budget import RequestBudget
 from lynxgaze.engine.correlate import EntityRef, FindingRecord, correlate
@@ -102,6 +103,8 @@ class ScanOutcome:
     tools: list[ToolOutcome] = field(default_factory=list)
     #: Optional API tools left out because no key is configured.
     not_configured: list[str] = field(default_factory=list)
+    #: Follow-up scans of in-scope infrastructure (run, or queued by the worker).
+    children: list[str] = field(default_factory=list)
 
 
 def seed_entity_ref(seed: Seed) -> EntityRef:
@@ -263,14 +266,22 @@ class Orchestrator:
         return scan_id, decision, adapters
 
     async def scan(self, request: ScanRequest) -> ScanOutcome:
-        """Record a scan and run it now, in this process (the CLI)."""
+        """Record a scan and run it now, in this process (the CLI).
+
+        With ``pivot``, the follow-up scans run here too, one after another.
+        """
+        pivot.check_request(request.seed.type, request.pivot)
         scan_id, decision, adapters = self._open(request, queued=False)
         if not decision.allowed:
             return ScanOutcome(scan_id, ScanStatus.REFUSED, refused_reason=decision.reason)
-        return await self._run_scan(scan_id, request, decision, adapters)
+        outcome = await self._run_scan(scan_id, request, decision, adapters)
+        for child in self._follow_ups(scan_id, request, outcome):
+            outcome.children.append((await self.scan(child)).scan_id)
+        return outcome
 
     def submit(self, request: ScanRequest) -> ScanOutcome:
         """Record a scan for the worker. Returns ``pending``, or ``refused`` at once."""
+        pivot.check_request(request.seed.type, request.pivot)
         scan_id, decision, _ = self._open(request, queued=True)
         if not decision.allowed:
             return ScanOutcome(scan_id, ScanStatus.REFUSED, refused_reason=decision.reason)
@@ -350,7 +361,56 @@ class Orchestrator:
             )
         if refusal or decision is None:
             return ScanOutcome(scan_id, ScanStatus.REFUSED, refused_reason=refusal)
-        return await self._run_scan(scan_id, request, decision, adapters)
+        outcome = await self._run_scan(scan_id, request, decision, adapters)
+        for child in self._follow_ups(scan_id, request, outcome):
+            outcome.children.append(self.submit(child).scan_id)
+        return outcome
+
+    def _follow_ups(
+        self, scan_id: str, request: ScanRequest, outcome: ScanOutcome
+    ) -> list[ScanRequest]:
+        """Depth-1 follow-up requests for an opted-in infrastructure scan."""
+        if not request.pivot or request.parent_scan_id is not None:
+            return []
+        app = self.app
+        with app.db.session() as session:
+            stored = session.get(Scan, scan_id)
+            if stored is None:
+                return []
+            planned = pivot.plan(session, app.settings, stored)
+            append_event(
+                session,
+                actor=self._operator(request),
+                action="scan.pivot",
+                target=scan_id,
+                subject_ref=scan_id,
+                details={
+                    "children": len(planned.seeds),
+                    "out_of_scope": planned.out_of_scope,
+                    "over_limit": planned.over_limit,
+                },
+            )
+        if planned.out_of_scope:
+            outcome.warnings.append(
+                f"{planned.out_of_scope} discovered host(s) outside the scope were not scanned"
+            )
+        if planned.over_limit:
+            outcome.warnings.append(
+                f"{planned.over_limit} in-scope host(s) over the limit of "
+                f"{app.settings.pivot.max_children} follow-up scans were not scanned"
+            )
+        return [
+            ScanRequest(
+                seed=seed,
+                purpose=request.purpose,
+                legal_basis=request.legal_basis,
+                tools=request.tools,
+                use_cache=request.use_cache,
+                operator=request.operator,
+                parent_scan_id=scan_id,
+            )
+            for seed in planned.seeds
+        ]
 
     async def _run_scan(
         self,
