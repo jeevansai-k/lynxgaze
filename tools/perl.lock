@@ -1,0 +1,5 @@
+# Perl tools installed into <PREFIX>/perl by scripts/install-tools.sh, each run
+# through a wrapper in <PREFIX>/bin that loads tools/perl/LynxNoNet.pm first.
+# sha256 values are from the project's published checksums (exiftool.org/checksums.txt).
+# name     sha256                                                            script in archive              url
+exiftool   bf3b7b3ab7da81a22245f53b77929cddcb1c5d22aeb9d77bb55905e265338b01  Image-ExifTool-13.65/exiftool   https://sourceforge.net/projects/exiftool/files/Image-ExifTool-13.65.tar.gz/download

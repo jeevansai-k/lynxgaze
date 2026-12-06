@@ -18,6 +18,7 @@ from lynxgaze.storage.db import Database
 
 from ..fakes import (
     fake_amass,
+    fake_exiftool,
     fake_holehe,
     fake_maigret,
     fake_sherlock,
@@ -54,6 +55,7 @@ def test_doctor_passes_on_a_healthy_install(tmp_path: Path, tools_bin: Path) -> 
     fake_holehe(tools_bin)
     fake_amass(tools_bin)
     fake_theharvester(tools_bin)
+    fake_exiftool(tools_bin)
     cfg = _config(tmp_path, tools_bin)
     runner.invoke(app, ["init", "-c", str(cfg), "--accept-terms"])
     code, checks = _doctor(cfg)
@@ -78,6 +80,7 @@ def test_doctor_passes_on_a_healthy_install(tmp_path: Path, tools_bin: Path) -> 
         "tool censys",
         "tool virustotal",
         "tool tineye",
+        "tool exiftool",
     ):
         assert checks[name]["status"] == "PASS", checks[name]
     assert "0.16.2" in checks["tool sherlock"]["detail"]
@@ -118,6 +121,10 @@ def test_pinned_versions_match_tool_locks() -> None:
         binaries = (ROOT / "tools" / "binaries.lock").read_text()
         if f"\n{cls.name} " in binaries:
             assert f"/v{cls.pinned_version}/" in binaries, cls.name  # release URL pins the version
+            continue
+        perl = (ROOT / "tools" / "perl.lock").read_text()
+        if f"\n{cls.name} " in perl:
+            assert f"-{cls.pinned_version}/" in perl, cls.name  # archive name pins the version
             continue
         if (ROOT / "tools" / f"{cls.name}.src").exists():
             continue  # pinned to a git commit; see test_tool_sources_are_commit_pinned

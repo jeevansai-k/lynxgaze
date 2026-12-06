@@ -47,7 +47,7 @@ from lynxgaze.engine import pivot
 from lynxgaze.engine.breaker import CircuitBreaker
 from lynxgaze.engine.budget import RequestBudget
 from lynxgaze.engine.correlate import EntityRef, FindingRecord, correlate
-from lynxgaze.engine.normalize import username_key
+from lynxgaze.engine.normalize import image_key, username_key
 from lynxgaze.engine.ratelimit import HostRateLimiter
 from lynxgaze.engine.retry import backoff_delay
 from lynxgaze.guardrails import consent, policy
@@ -110,6 +110,9 @@ class ScanOutcome:
 def seed_entity_ref(seed: Seed) -> EntityRef:
     if seed.type is SeedType.USERNAME:
         return EntityRef(EntityType.USERNAME, username_key(seed.value), seed.value)
+    if seed.type is SeedType.IMAGE:
+        path = Path(seed.value)
+        return EntityRef(EntityType.IMAGE, image_key(path), path.name)
     mapping = {
         SeedType.EMAIL: EntityType.EMAIL,
         SeedType.PHONE: EntityType.PHONE,

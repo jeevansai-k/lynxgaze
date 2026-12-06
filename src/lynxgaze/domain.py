@@ -94,6 +94,8 @@ class FindingKind(StrEnum):
     REPUTATION = "reputation"
     #: A web page where a copy of the seed image was found.
     IMAGE_MATCH = "image_match"
+    #: Metadata embedded in an image file (camera, software, dates, authorship).
+    IMAGE_METADATA = "image_metadata"
 
 
 class Finding(BaseModel):

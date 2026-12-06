@@ -26,7 +26,7 @@ from sqlalchemy import delete, func, or_, select, text, union
 from sqlalchemy.orm import Session
 
 from lynxgaze.domain import EntityType, Seed, SeedType
-from lynxgaze.engine.normalize import username_key
+from lynxgaze.engine.normalize import image_key, username_key
 from lynxgaze.guardrails.audit import append_event, redact_subjects
 from lynxgaze.storage.artifacts import ArtifactStore
 from lynxgaze.storage.db import Database
@@ -229,7 +229,12 @@ def purge_expired(
 def entities_for(session: Session, seed: Seed) -> list[str]:
     """Entity ids that represent this value, including accounts derived from it."""
     etype = _SEED_ENTITY_TYPE[seed.type]
-    key = username_key(seed.value) if seed.type is SeedType.USERNAME else seed.value
+    if seed.type is SeedType.USERNAME:
+        key = username_key(seed.value)
+    elif seed.type is SeedType.IMAGE:
+        key = image_key(Path(seed.value))
+    else:
+        key = seed.value
     conditions = [(Entity.type == str(etype)) & (Entity.key == key)]
     account_suffix = None
     if seed.type is SeedType.USERNAME:

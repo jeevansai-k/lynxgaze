@@ -8,6 +8,7 @@ from lynxgaze.adapters.amass import AmassAdapter
 from lynxgaze.adapters.base import Adapter
 from lynxgaze.adapters.censys import CensysAdapter
 from lynxgaze.adapters.dnsrecords import DnsRecordsAdapter
+from lynxgaze.adapters.exiftool import ExifToolAdapter
 from lynxgaze.adapters.holehe import HoleheAdapter
 from lynxgaze.adapters.maigret import MaigretAdapter
 from lynxgaze.adapters.phoneinfo import PhoneInfoAdapter
@@ -39,6 +40,7 @@ BUILTIN_ADAPTERS: tuple[type[Adapter], ...] = (
     CensysAdapter,
     VirusTotalAdapter,
     TinEyeAdapter,
+    ExifToolAdapter,
 )
 
 

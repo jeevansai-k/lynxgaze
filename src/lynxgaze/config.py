@@ -207,6 +207,11 @@ def _default_adapters() -> dict[str, AdapterSettings]:
         ),
         "censys": AdapterSettings(timeout_seconds=60, options={"daily_request_limit": 100}),
         "virustotal": AdapterSettings(timeout_seconds=120, options={"daily_request_limit": 450}),
+        # Offline. Location and device serial numbers are withheld unless enabled.
+        "exiftool": AdapterSettings(
+            timeout_seconds=60,
+            options={"max_file_mb": 50, "include_gps": False, "include_serial_numbers": False},
+        ),
         # Uploads the image to TinEye: off unless an operator turns it on.
         "tineye": AdapterSettings(
             enabled=False, timeout_seconds=120, options={"daily_request_limit": 25, "limit": 50}

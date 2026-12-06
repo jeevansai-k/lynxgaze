@@ -15,8 +15,10 @@ is Maigret's "linktr.ee"; one reports ``https://www.x.com/a/`` and the other
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -91,3 +93,17 @@ def parse_list_literal(value: Any) -> list[str]:
             if isinstance(parsed, list):
                 return [str(v) for v in parsed if v]
     return [text]
+
+
+def image_key(path: Path) -> str:
+    """Entity key of an image: its content hash, so a copy at another path is the
+    same image, and local paths stay out of results. Falls back to the path when
+    the file is gone (for example an upload deleted by retention)."""
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                digest.update(chunk)
+    except OSError:
+        return f"path:{path}"
+    return f"sha256:{digest.hexdigest()}"

@@ -293,3 +293,32 @@ def hostile_findings() -> list[Finding]:
         url("javascript:alert(2)//", "click me"),
         url("https://example.com/<b>bold</b>", "https://example.com/<b>bold</b>"),
     ]
+
+
+EXIFTOOL_JSON = FIXTURES / "exiftool" / "tagged-13.65.json"
+TAGGED_JPEG = FIXTURES / "exiftool" / "tagged.jpg"
+
+
+def fake_exiftool(bin_dir: Path, mode: str = "ok") -> Path:
+    """An `exiftool` that answers -ver and replays recorded JSON for one file.
+
+    Every call is appended to `calls.log` next to the script.
+    """
+    log = bin_dir / "exiftool-calls.log"
+    return write_script(
+        bin_dir / "exiftool",
+        f"""
+        import sys
+        args = sys.argv[1:]
+        open({str(log)!r}, "a").write(" ".join(args) + "\\n")
+        if args == ["-ver"]:
+            print("13.65"); sys.exit(0)
+        assert args[:5] == ["-json", "-G1", "-a", "-n", "--"], args
+        mode = {mode!r}
+        if mode == "error":
+            print('[{{"SourceFile": "x", "ExifTool:Error": "File format error"}}]'); sys.exit(1)
+        if mode == "garbage":
+            print("not json"); sys.exit(0)
+        sys.stdout.write(open({str(EXIFTOOL_JSON)!r}).read())
+        """,
+    )
