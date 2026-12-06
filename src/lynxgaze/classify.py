@@ -178,9 +178,17 @@ def detect_image_bytes(head: bytes) -> str | None:
     return None
 
 
+def _is_file(path: Path) -> bool:
+    """Like Path.is_file, but False for names the OS rejects (e.g. too long)."""
+    try:
+        return path.is_file()
+    except (OSError, ValueError):
+        return False
+
+
 def normalize_image(raw: str) -> str:
     path = Path(raw.strip()).expanduser()
-    if not path.is_file():
+    if not _is_file(path):
         raise SeedError(f"image file not found: {path}")
     if detect_image(path) is None:
         raise SeedError("file is not a supported image (jpeg, png, gif, tiff, webp)")
@@ -219,17 +227,26 @@ def normalize(raw: str, seed_type: SeedType, default_region: str | None = None) 
     return Seed(raw=raw, type=seed_type, value=value)
 
 
-def classify(raw: str, default_region: str | None = None) -> Classification:
-    """Detect the seed type of free-form input."""
+def classify(
+    raw: str, default_region: str | None = None, *, local_files: bool = True
+) -> Classification:
+    """Detect the seed type of free-form input.
+
+    With ``local_files`` (the CLI), a path to an existing image file becomes an
+    image seed. The dashboard passes False: text typed into a web form must
+    never make the server look at its own files, not even to say whether one
+    exists.
+    """
     text = raw.strip()
     if not text:
         raise SeedError("empty seed")
     if len(text) > MAX_SEED_LENGTH:
         raise SeedError(f"seed longer than {MAX_SEED_LENGTH} characters")
 
-    path = Path(text).expanduser()
-    if ("/" in text or "\\" in text or path.suffix) and path.is_file():
-        return Classification(normalize(text, SeedType.IMAGE))
+    if local_files:
+        path = Path(text).expanduser()
+        if ("/" in text or "\\" in text or path.suffix) and _is_file(path):
+            return Classification(normalize(text, SeedType.IMAGE))
 
     matches: list[Seed] = []
     for seed_type in _DETECTION_ORDER:

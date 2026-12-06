@@ -80,3 +80,27 @@ def test_image_detected_by_magic_bytes(tmp_path: Path) -> None:
     not_img.write_text("hello")
     with pytest.raises(SeedError):
         normalize(str(not_img), SeedType.IMAGE)
+
+
+def test_overlong_names_are_refused_not_crashing() -> None:
+    from lynxgaze.classify import SeedError, classify
+
+    text = ("a" * 250 + "@" + "b." * 120 + "c")[:512]  # looks like a file name with a suffix
+    with pytest.raises(SeedError):
+        classify(text)
+
+
+def test_web_classification_never_touches_local_files(tmp_path: Path) -> None:
+    from lynxgaze.classify import SeedError, classify
+    from lynxgaze.domain import SeedType
+
+    image = tmp_path / "photo.png"
+    image.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
+    assert classify(str(image)).seed.type is SeedType.IMAGE  # the CLI may use local files
+    outcomes = []
+    for candidate in (str(image), str(tmp_path / "missing.png")):
+        try:
+            outcomes.append(classify(candidate, local_files=False).seed.type)
+        except SeedError as exc:
+            outcomes.append(str(exc).replace(candidate, "<path>"))
+    assert outcomes[0] == outcomes[1]  # an existing and a missing file look the same

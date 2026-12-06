@@ -369,7 +369,7 @@ def _parse_seed(form: FormData, image: Path | None) -> Seed:
                 raise ValueError("Upload the image file instead of typing a path.")
             seed = normalize(raw, seed_type)
         else:
-            seed = classify(raw).seed
+            seed = classify(raw, local_files=False).seed
     except SeedError as exc:
         raise ValueError(f"Invalid seed: {exc}") from exc
     if seed.type is SeedType.IMAGE:  # never read a server-side file named in a form
