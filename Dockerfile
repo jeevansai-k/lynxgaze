@@ -96,7 +96,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
       /usr/local/lib/python3.13/ensurepip /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13; \
     groupadd --gid 10001 lynx; \
     useradd --uid 10001 --gid lynx --no-create-home --shell /usr/sbin/nologin lynx; \
-    mkdir -p /data && chown lynx:lynx /data; \
+    mkdir -p /data && chown lynx:lynx /data && chmod 700 /data; \
     command -v prlimit
 COPY --from=tools /opt/lynx-tools /opt/lynx-tools
 COPY --from=app /app/.venv /app/.venv
