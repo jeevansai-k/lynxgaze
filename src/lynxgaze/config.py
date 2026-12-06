@@ -132,6 +132,24 @@ class RateLimitSettings(_Strict):
     )
 
 
+class WebSettings(_Strict):
+    """The web dashboard (``lynx web``)."""
+
+    host: str = "127.0.0.1"
+    port: int = Field(default=8000, ge=1, le=65535)
+    session_hours: float = Field(default=12.0, gt=0, le=24 * 30)
+    login_max_failures: int = Field(default=5, ge=1, le=100)
+    login_lockout_minutes: float = Field(default=15.0, gt=0)
+    #: "auto" marks cookies Secure when the request arrived over HTTPS.
+    secure_cookies: Literal["auto", "always", "never"] = "auto"
+    #: Reverse proxies whose X-Forwarded-For/-Proto headers are trusted (IPs).
+    trusted_proxies: list[str] = Field(default_factory=list)
+    #: Run the worker inside the web process (one-machine setups without Compose).
+    embedded_worker: bool = False
+    #: Created at first start when no user exists and LYNX_SECRET_ADMIN_PASSWORD is set.
+    bootstrap_admin: str = "admin"
+
+
 class PivotSettings(_Strict):
     """Depth-1 follow-up scans of in-scope infrastructure (opt-in per scan)."""
 
@@ -222,6 +240,7 @@ class Settings(BaseSettings):
     adapters: dict[str, AdapterSettings] = Field(default_factory=_default_adapters)
     worker: WorkerSettings = Field(default_factory=WorkerSettings)
     pivot: PivotSettings = Field(default_factory=PivotSettings)
+    web: WebSettings = Field(default_factory=WebSettings)
 
     @field_validator("adapters", mode="before")
     @classmethod

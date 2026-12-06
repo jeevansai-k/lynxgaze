@@ -14,6 +14,7 @@ from typing import Annotated
 import typer
 
 from lynxgaze import __version__
+from lynxgaze.auth import Accounts, AuthError, Role
 from lynxgaze.classify import SeedError, classify, normalize
 from lynxgaze.context import AppContext
 from lynxgaze.domain import LegalBasis, ScanStatus, SeedType, utcnow
@@ -34,8 +35,10 @@ app = typer.Typer(
 )
 audit_app = typer.Typer(help="Inspect and verify the audit log.", no_args_is_help=True)
 scope_app = typer.Typer(help="Inspect authorized scopes.", no_args_is_help=True)
+user_app = typer.Typer(help="Manage dashboard accounts.", no_args_is_help=True)
 app.add_typer(audit_app, name="audit")
 app.add_typer(scope_app, name="scope")
+app.add_typer(user_app, name="user")
 
 ConfigOption = Annotated[
     Path | None,
@@ -468,6 +471,92 @@ def tools(
                 f"{name:<{widths[0]}}  {state:<{widths[1]}}  {version:<{widths[2]}}  "
                 f"circuit={circuit:<{widths[3]}}  [{seeds}] {detail}"
             )
+    finally:
+        ctx.close()
+
+
+def _read_password(from_stdin: bool) -> str:
+    if from_stdin:
+        return sys.stdin.readline().rstrip("\n")
+    return str(typer.prompt("Password", hide_input=True, confirmation_prompt=True))
+
+
+def _accounts(ctx: AppContext) -> Accounts:
+    return Accounts.from_settings(ctx.db, ctx.settings.web)
+
+
+PasswordStdin = Annotated[
+    bool, typer.Option("--password-stdin", help="Read the password from standard input")
+]
+
+
+@user_app.command("add")
+def user_add(
+    username: Annotated[str, typer.Argument(help="Lowercase letters, digits, '.', '_', '-'")],
+    role: Annotated[Role, typer.Option(help="admin also sees every scan and the audit log")] = (
+        Role.ANALYST
+    ),
+    password_stdin: PasswordStdin = False,
+    config: ConfigOption = None,
+) -> None:
+    """Create a dashboard account."""
+    ctx = _context(config)
+    try:
+        _accounts(ctx).create(username, _read_password(password_stdin), role, actor=ctx.operator)
+        typer.echo(f"created {role.value} {username.strip().lower()}")
+    except AuthError as exc:
+        raise _fail(str(exc)) from exc
+    finally:
+        ctx.close()
+
+
+@user_app.command("list")
+def user_list(config: ConfigOption = None) -> None:
+    """List dashboard accounts."""
+    ctx = _context(config)
+    try:
+        for user in _accounts(ctx).list():
+            state = "disabled" if user.disabled else "active"
+            last = user.last_login_at.isoformat(timespec="seconds") if user.last_login_at else "-"
+            typer.echo(f"{user.username:<24} {user.role:<8} {state:<9} last login {last}")
+    finally:
+        ctx.close()
+
+
+def _set_disabled(username: str, disabled: bool, config: Path | None) -> None:
+    ctx = _context(config)
+    try:
+        _accounts(ctx).set_disabled(username, disabled, actor=ctx.operator)
+        typer.echo(f"{'disabled' if disabled else 'enabled'} {username}")
+    except AuthError as exc:
+        raise _fail(str(exc)) from exc
+    finally:
+        ctx.close()
+
+
+@user_app.command("disable")
+def user_disable(username: str, config: ConfigOption = None) -> None:
+    """Block an account and end its sessions."""
+    _set_disabled(username, True, config)
+
+
+@user_app.command("enable")
+def user_enable(username: str, config: ConfigOption = None) -> None:
+    """Unblock an account."""
+    _set_disabled(username, False, config)
+
+
+@user_app.command("passwd")
+def user_passwd(
+    username: str, password_stdin: PasswordStdin = False, config: ConfigOption = None
+) -> None:
+    """Set a new password (ends the account's sessions and lifts a lockout)."""
+    ctx = _context(config)
+    try:
+        _accounts(ctx).set_password(username, _read_password(password_stdin), actor=ctx.operator)
+        typer.echo(f"password changed for {username}")
+    except AuthError as exc:
+        raise _fail(str(exc)) from exc
     finally:
         ctx.close()
 
