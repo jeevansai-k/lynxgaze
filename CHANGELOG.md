@@ -3,6 +3,32 @@
 All notable changes. Versions follow semantic versioning; before 1.0, minor
 versions may change the database schema (migrations run automatically).
 
+## 0.7.1 (2026-12-06) — security fixes
+
+From a security assessment of the whole project
+([docs/security-assessment-2026-12.md](docs/security-assessment-2026-12.md)).
+
+### Fixed
+- RDAP followed any redirect a registry sent (SSRF): now only https to public
+  addresses, checked hop by hop, at most five.
+- The data directory was readable by other local users: created with mode 700,
+  `lynx doctor` warns otherwise.
+- The Docker image now applies Debian security updates and no longer contains
+  pip and its vendored libraries.
+- Maigret's soupsieve raised to 4.1.4 (CVE-2026-126190, -126191, -126193).
+- Failed logins are throttled per client address; forms other than the scan
+  form are limited to 64 KiB; the post-login redirect refuses control
+  characters; the sandboxed report and raw-output pages set every CSP directive
+  that has no fallback.
+- CLI output escapes terminal control sequences and bidi overrides that tool
+  output might carry.
+- A 512-character path-like seed crashed classification; the dashboard no
+  longer checks typed text against local files at all.
+
+### Added
+- CI job `security`: pip-audit over every lock, gitleaks over the history,
+  Bandit.
+
 ## 0.7.0 (2026-12-06) — M7: image metadata
 
 ### Added

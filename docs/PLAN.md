@@ -132,7 +132,7 @@ publishes images; an adapter would use its REST API (`POST /scans`,
 | Supply chain | M / H | Hash-locked deps, pinned tools, update flags off |
 | API key leakage | M / H | Env-only secrets, log redaction |
 | Malicious image files | M / H | Latest ExifTool, sandbox, no network, size cap |
-| SSRF | M / H | No arbitrary server-side fetches in v1 |
+| SSRF | M / H | No arbitrary server-side fetches; redirects followed only to public https hosts (RDAP); tools' own redirects need an egress rule on cloud hosts |
 | Upstream breakage / dormancy | H / M | Degraded mode, recorded-output parser tests, swappable adapters |
 | False positives on usernames | H / H | `unverified` default, corroboration rules, evidence links |
 | Conflating different people | H / H | Only "same handle" relationships |
