@@ -66,3 +66,28 @@ def test_audit_personal_data_is_verified_and_redactable(app_ctx: AppContext) -> 
         assert redact_subjects(s, ["s1"]) == 0  # idempotent
     after = verify_chain(app_ctx.db)
     assert after.ok and after.redacted == 1
+
+
+def test_concurrent_writers_keep_one_unbroken_chain(app_ctx: AppContext) -> None:
+    """Web, worker and CLI processes append at the same time (PostgreSQL in Compose)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from lynxgaze.guardrails.audit import append_event
+    from lynxgaze.storage.models import ConsentRecord
+
+    def standalone(i: int) -> None:
+        app_ctx.audit.record(actor=f"w{i % 4}", action="test.event", details={"i": i})
+
+    def with_other_writes(i: int) -> None:  # like scan.start: a row and its event together
+        with app_ctx.db.session() as session:
+            session.add(ConsentRecord(operator=f"op{i}", terms_version="t", terms_sha256="0" * 64))
+            session.flush()
+            append_event(session, actor=f"op{i}", action="test.txn", details={"i": i})
+
+    jobs = [(standalone if i % 2 else with_other_writes, i) for i in range(80)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for future in [pool.submit(fn, i) for fn, i in jobs]:
+            future.result()
+    result = verify_chain(app_ctx.db)
+    assert result.ok, result
+    assert result.checked == 80

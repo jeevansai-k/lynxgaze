@@ -29,9 +29,10 @@ from sqlalchemy.orm import Session
 
 from lynxgaze.domain import utcnow
 from lynxgaze.storage.db import Database
-from lynxgaze.storage.models import AuditEvent
+from lynxgaze.storage.models import AppLock, AuditEvent
 
 GENESIS_HASH = "0" * 64
+AUDIT_LOCK = "audit"
 _MAX_APPEND_ATTEMPTS = 5
 
 
@@ -76,6 +77,21 @@ def compute_hash(
     return hashlib.sha256(_encode(payload)).hexdigest()
 
 
+def _lock_chain(session: Session) -> None:
+    """Hold the chain's lock row until the caller's transaction ends.
+
+    Without it, concurrent writers (web, worker, CLI) read the same last hash and
+    all but one fail on the unique ``prev_hash``. The update comes before the
+    read, so the read sees every event committed before the lock was taken.
+    """
+    result = session.execute(
+        update(AppLock).where(AppLock.name == AUDIT_LOCK).values(counter=AppLock.counter + 1)
+    )
+    if getattr(result, "rowcount", 0) == 0:  # created by migration 0004; recreate if missing
+        session.add(AppLock(name=AUDIT_LOCK, counter=1))
+        session.flush()
+
+
 def _last_hash(session: Session) -> str:
     last = session.scalars(select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(1)).first()
     return last.hash if last else GENESIS_HASH
@@ -109,6 +125,7 @@ def append_event(
             stored_sensitive = _canonical(sensitive)
         else:
             salt = None
+    _lock_chain(session)
     prev = _last_hash(session)
     event = AuditEvent(
         ts=ts,

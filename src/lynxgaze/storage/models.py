@@ -241,6 +241,19 @@ class ApiUsage(Base):
     requests: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class AppLock(Base):
+    """Named rows that writers update first to serialize a critical section.
+
+    Updating the row takes a write lock on SQLite and a row lock on PostgreSQL,
+    held until the transaction ends, so the same code works on both.
+    """
+
+    __tablename__ = "app_lock"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    counter: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class AdapterState(Base):
     """Circuit-breaker state per adapter, shared by every scan."""
 
