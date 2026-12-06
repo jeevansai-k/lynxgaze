@@ -24,7 +24,8 @@ class AppContext:
     @classmethod
     def create(cls, settings: Settings, *, migrate: bool = True) -> AppContext:
         configure_logging(settings.log)
-        settings.data_dir.mkdir(parents=True, exist_ok=True)
+        # Personal data lives here: readable by the owner only.
+        settings.data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         db = Database(settings.resolved_database_url)
         if migrate:
             db.migrate()

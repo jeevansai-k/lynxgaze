@@ -129,3 +129,45 @@ def test_scan_pivot_runs_in_scope_follow_ups(tmp_path: Path, tools_bin: Path) ->
     refused = runner.invoke(app, [*base, "mozilla", "--type", "username", "--pivot"])
     assert refused.exit_code != 0
     assert "domain and IP seeds only" in refused.output
+
+
+def test_tool_output_cannot_inject_terminal_escapes(tmp_path: Path, tools_bin: Path) -> None:
+    from ..fakes import write_script
+
+    write_script(
+        tools_bin / "sherlock",
+        """
+        import sys
+        if sys.argv[1:] == ["--version"]:
+            print("Sherlock v0.16.2"); sys.exit(0)
+        # A hostile site's answer echoed by the tool: set the clipboard, clear the screen.
+        sys.stderr.write("boom \\x1b]52;c;ZXZpbA==\\x07\\x1b[2J\\u202eevil\\n"); sys.exit(1)
+        """,
+    )
+    fake_maigret(tools_bin)
+    cfg = _config(tmp_path, tools_bin)
+    runner.invoke(app, ["init", "-c", str(cfg), "--accept-terms"])
+    result = runner.invoke(
+        app, ["scan", "mozilla", "-c", str(cfg), "-p", "terminal safety check", "-l", "other"]
+    )
+    assert "boom" in result.stdout
+    assert "\x1b" not in result.stdout and "‮" not in result.stdout
+    assert "\\x1b]52" in result.stdout  # shown, harmlessly
+
+
+def test_data_directory_is_private(tmp_path: Path) -> None:
+    from lynxgaze.config import load_settings
+    from lynxgaze.context import AppContext
+
+    ctx = AppContext.create(load_settings(data_dir=tmp_path / "fresh", operator="t"))
+    ctx.close()
+    assert (tmp_path / "fresh").stat().st_mode & 0o777 == 0o700
+    shared = tmp_path / "shared"
+    shared.mkdir(mode=0o755)
+    shared.chmod(0o755)
+    cfg = tmp_path / "lynxgaze.yaml"
+    cfg.write_text(f"operator: t\ndata_dir: {shared}\n")
+    doctor = runner.invoke(app, ["doctor", "-c", str(cfg), "--json"])
+    checks = {c["name"]: c for c in json.loads(doctor.stdout)}
+    assert checks["data directory"]["status"] == "WARN"
+    assert "chmod 700" in checks["data directory"]["detail"]

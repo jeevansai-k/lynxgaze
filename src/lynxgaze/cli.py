@@ -6,10 +6,11 @@ import asyncio
 import json
 import signal
 import sys
+import unicodedata
 from datetime import date
 from importlib.resources import files
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -47,24 +48,51 @@ ConfigOption = Annotated[
     ),
 ]
 AGREE_PHRASE = "I AGREE"
+#: Bidirectional-text controls that can make a terminal show text out of order.
+_BIDI_CONTROLS = frozenset("\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
+def printable(text: object) -> str:
+    """Text safe to print to a terminal.
+
+    Tool output (error messages, version strings) and stored values can carry
+    escape sequences that rewrite the screen, set the window title or write to
+    the clipboard. Control characters other than newline and tab, and
+    bidirectional overrides, are shown as escapes instead.
+    """
+    out = []
+    for ch in str(text):
+        if ch in "\n\t" or (unicodedata.category(ch) != "Cc" and ch not in _BIDI_CONTROLS):
+            out.append(ch)
+        else:
+            out.append(f"\\u{ord(ch):04x}" if ord(ch) > 0xFF else f"\\x{ord(ch):02x}")
+    return "".join(out)
+
+
+def _echo(message: object = "", **kwargs: Any) -> None:
+    typer.echo(printable(message), **kwargs)
+
+
+def _secho(message: object = "", **kwargs: Any) -> None:
+    typer.secho(printable(message), **kwargs)
 
 
 def _context(config: Path | None) -> AppContext:
     try:
         return AppContext.from_config(config)
     except FileNotFoundError as exc:
-        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        _secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
 
 
 def _fail(message: str, code: int = 1) -> typer.Exit:
-    typer.secho(message, fg=typer.colors.RED, err=True)
+    _secho(message, fg=typer.colors.RED, err=True)
     return typer.Exit(code)
 
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"lynxgaze {__version__}")
+        _echo(f"lynxgaze {__version__}")
         raise typer.Exit()
 
 
@@ -99,14 +127,14 @@ def init(
             raise _fail(f"refusing to overwrite existing file: {write_config}")
         example = files("lynxgaze") / "resources" / "lynxgaze.example.yaml"
         write_config.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
-        typer.echo(f"wrote {write_config}")
+        _echo(f"wrote {write_config}")
         return
 
     ctx = _context(config)
     try:
-        typer.echo(TERMS_TEXT)
+        _echo(TERMS_TEXT)
         if consent.has_accepted(ctx.db, ctx.operator):
-            typer.echo(f"Terms version {TERMS_VERSION} already accepted by {ctx.operator!r}.")
+            _echo(f"Terms version {TERMS_VERSION} already accepted by {ctx.operator!r}.")
         else:
             if not accept_terms:
                 if not sys.stdin.isatty():
@@ -115,8 +143,8 @@ def init(
                 if answer.strip() != AGREE_PHRASE:
                     raise _fail("terms not accepted; nothing was scanned")
             consent.accept(ctx.db, ctx.operator)
-            typer.secho(f"Terms accepted by {ctx.operator!r}.", fg=typer.colors.GREEN)
-        typer.echo(f"Data directory: {ctx.settings.data_dir.resolve()}")
+            _secho(f"Terms accepted by {ctx.operator!r}.", fg=typer.colors.GREEN)
+        _echo(f"Data directory: {ctx.settings.data_dir.resolve()}")
     finally:
         ctx.close()
 
@@ -145,7 +173,7 @@ def classify_cmd(
             }
     except SeedError as exc:
         raise _fail(f"invalid seed: {exc}") from exc
-    typer.echo(json.dumps(result, ensure_ascii=False))
+    _echo(json.dumps(result, ensure_ascii=False))
 
 
 @audit_app.command("log")
@@ -157,7 +185,7 @@ def audit_log(
     ctx = _context(config)
     try:
         for event in reversed(ctx.audit.events(limit)):
-            typer.echo(
+            _echo(
                 json.dumps(
                     {
                         "seq": event.seq,
@@ -189,7 +217,7 @@ def audit_verify(config: ConfigOption = None) -> None:
     finally:
         ctx.close()
     if result.ok:
-        typer.secho(
+        _secho(
             f"audit chain OK ({result.checked} events, personal data erased from "
             f"{result.redacted} by retention)",
             fg=typer.colors.GREEN,
@@ -205,10 +233,10 @@ def scope_list(config: ConfigOption = None) -> None:
     try:
         today = date.today()
         active = {s.name for s in policy.active_scopes(ctx.settings.scope, today)}
-        typer.echo(f"enforcement: {ctx.settings.scope.enforcement}")
+        _echo(f"enforcement: {ctx.settings.scope.enforcement}")
         for s in ctx.settings.scope.scopes:
             state = "active" if s.name in active else "expired"
-            typer.echo(
+            _echo(
                 f"- {s.name} [{state}] ref={s.authorization_ref} until={s.valid_until or '-'} "
                 f"domains={s.domains} cidrs={[str(c) for c in s.cidrs]} "
                 f"email_domains={s.email_domains}"
@@ -239,7 +267,7 @@ def scope_check(
         raise _fail(f"invalid seed: {exc}") from exc
     finally:
         ctx.close()
-    typer.echo(
+    _echo(
         json.dumps(
             {
                 "seed": parsed.value,
@@ -288,7 +316,7 @@ def _export(
         except PdfUnavailableError as exc:
             if not pdf_optional:
                 raise _fail(str(exc)) from exc
-            typer.secho(f"warning: PDF skipped: {exc}", fg=typer.colors.YELLOW, err=True)
+            _secho(f"warning: PDF skipped: {exc}", fg=typer.colors.YELLOW, err=True)
             formats = [f for f in formats if f is not ReportFormat.PDF]
             paths = write_reports(report, target, formats)
         append_event(
@@ -301,7 +329,7 @@ def _export(
             sensitive={"paths": [str(p) for p in paths]},
         )
     for p in paths:
-        typer.echo(f"  {p}")
+        _echo(f"  {p}")
 
 
 def _auto_purge(ctx: AppContext) -> None:
@@ -315,7 +343,7 @@ def _auto_purge(ctx: AppContext) -> None:
         actor=ctx.operator,
     )
     if result.scans:
-        typer.secho(
+        _secho(
             f"retention: deleted {result.scans} expired scan(s) before scanning",
             fg=typer.colors.BLUE,
             err=True,
@@ -369,7 +397,7 @@ def scan(
             parsed = classification.seed
             if classification.ambiguous:
                 alts = ", ".join(t.value for t in classification.alternatives)
-                typer.secho(
+                _secho(
                     f"note: treating {seed!r} as {parsed.type.value} (could also be: {alts}); "
                     "use --type to choose",
                     fg=typer.colors.YELLOW,
@@ -403,30 +431,28 @@ def scan(
         color = (
             typer.colors.GREEN if outcome.status is ScanStatus.COMPLETED else typer.colors.YELLOW
         )
-        typer.secho(f"scan {outcome.scan_id}: {outcome.status.value}", fg=color, bold=True)
+        _secho(f"scan {outcome.scan_id}: {outcome.status.value}", fg=color, bold=True)
         for warning in outcome.warnings:
-            typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW)
+            _secho(f"warning: {warning}", fg=typer.colors.YELLOW)
         if outcome.not_configured:
-            typer.echo(
-                "not run (optional, no API key configured): " + ", ".join(outcome.not_configured)
-            )
+            _echo("not run (optional, no API key configured): " + ", ".join(outcome.not_configured))
         for t in outcome.tools:
             cached = " (cached)" if t.cache_hit else ""
             line = f"  {t.adapter:<10} {t.status.value:<8} {t.findings:>5} findings{cached}"
-            typer.echo(line + (f"  {t.error[:160]}" if t.error else ""))
+            _echo(line + (f"  {t.error[:160]}" if t.error else ""))
         with ctx.db.session() as session:
             stored = repo.get_scan(session, outcome.scan_id)
             by_status = build_report(session, stored).summary.entities_by_status if stored else {}
         counts = ", ".join(f"{k}: {v}" for k, v in sorted(by_status.items()))
-        typer.echo(f"results: {counts or 'none'}")
+        _echo(f"results: {counts or 'none'}")
         if outcome.children:
-            typer.echo(f"follow-up scans ({len(outcome.children)}, see `lynx report <id>`):")
+            _echo(f"follow-up scans ({len(outcome.children)}, see `lynx report <id>`):")
             with ctx.db.session() as session:
                 for child_id in outcome.children:
                     child = repo.get_scan(session, child_id)
                     if child is not None:
-                        typer.echo(f"  {child.id}  {child.status:<18} {child.seed_value}")
-        typer.echo("reports:")
+                        _echo(f"  {child.id}  {child.status:<18} {child.seed_value}")
+        _echo("reports:")
         _export(ctx, outcome.scan_id, out, report_formats, pdf_optional=formats == DEFAULT_FORMATS)
     finally:
         ctx.close()
@@ -450,7 +476,7 @@ def tools(
                 raise _fail(f"unknown tool: {target}")
             orchestrator.breaker.reset(target)
             ctx.audit.record(actor=ctx.operator, action="tools.reset_breaker", target=reset_breaker)
-            typer.echo(f"circuit breaker reset: {reset_breaker}")
+            _echo(f"circuit breaker reset: {reset_breaker}")
         reports = {h.adapter: h for h in asyncio.run(orchestrator.health())}
         breakers = {b.adapter: b for b in orchestrator.breaker.all(utcnow())}
         rows = []
@@ -467,7 +493,7 @@ def tools(
             )
         widths = [max(len(row[i]) for row in rows) for i in range(4)] if rows else [0] * 4
         for name, state, version, circuit, seeds, detail in rows:
-            typer.echo(
+            _echo(
                 f"{name:<{widths[0]}}  {state:<{widths[1]}}  {version:<{widths[2]}}  "
                 f"circuit={circuit:<{widths[3]}}  [{seeds}] {detail}"
             )
@@ -503,7 +529,7 @@ def user_add(
     ctx = _context(config)
     try:
         _accounts(ctx).create(username, _read_password(password_stdin), role, actor=ctx.operator)
-        typer.echo(f"created {role.value} {username.strip().lower()}")
+        _echo(f"created {role.value} {username.strip().lower()}")
     except AuthError as exc:
         raise _fail(str(exc)) from exc
     finally:
@@ -518,7 +544,7 @@ def user_list(config: ConfigOption = None) -> None:
         for user in _accounts(ctx).list():
             state = "disabled" if user.disabled else "active"
             last = user.last_login_at.isoformat(timespec="seconds") if user.last_login_at else "-"
-            typer.echo(f"{user.username:<24} {user.role:<8} {state:<9} last login {last}")
+            _echo(f"{user.username:<24} {user.role:<8} {state:<9} last login {last}")
     finally:
         ctx.close()
 
@@ -527,7 +553,7 @@ def _set_disabled(username: str, disabled: bool, config: Path | None) -> None:
     ctx = _context(config)
     try:
         _accounts(ctx).set_disabled(username, disabled, actor=ctx.operator)
-        typer.echo(f"{'disabled' if disabled else 'enabled'} {username}")
+        _echo(f"{'disabled' if disabled else 'enabled'} {username}")
     except AuthError as exc:
         raise _fail(str(exc)) from exc
     finally:
@@ -554,7 +580,7 @@ def user_passwd(
     ctx = _context(config)
     try:
         _accounts(ctx).set_password(username, _read_password(password_stdin), actor=ctx.operator)
-        typer.echo(f"password changed for {username}")
+        _echo(f"password changed for {username}")
     except AuthError as exc:
         raise _fail(str(exc)) from exc
     finally:
@@ -625,7 +651,7 @@ def web(
     if updates:
         settings.web = settings.web.model_copy(update=updates)
     proxies = settings.web.trusted_proxies
-    typer.echo(f"Lynx Gaze dashboard on http://{settings.web.host}:{settings.web.port}/")
+    _echo(f"Lynx Gaze dashboard on http://{settings.web.host}:{settings.web.port}/")
     uvicorn.run(
         create_app(settings),
         host=settings.web.host,
@@ -644,7 +670,7 @@ def scans(config: ConfigOption = None, limit: Annotated[int, typer.Option()] = 2
     try:
         with ctx.db.session() as session:
             for s in repo.recent_scans(session, limit):
-                typer.echo(
+                _echo(
                     f"{s.id}  {s.created_at:%Y-%m-%d %H:%M}  {s.status:<18} "
                     f"{s.seed_type}:{s.seed_value}"
                 )
@@ -671,7 +697,7 @@ def report(
 @app.command()
 def schema() -> None:
     """Print the JSON Schema of the JSON report."""
-    typer.echo(json.dumps(json_schema(), indent=2, sort_keys=True))
+    _echo(json.dumps(json_schema(), indent=2, sort_keys=True))
 
 
 @app.command()
@@ -688,7 +714,7 @@ def doctor(
     finally:
         ctx.close()
     if as_json:
-        typer.echo(json.dumps([c.__dict__ for c in checks], indent=2))
+        _echo(json.dumps([c.__dict__ for c in checks], indent=2))
     else:
         colors = {
             CheckStatus.PASS: typer.colors.GREEN,
@@ -696,20 +722,20 @@ def doctor(
             CheckStatus.FAIL: typer.colors.RED,
         }
         for c in checks:
-            typer.secho(f"{c.status.value:<5}", fg=colors[c.status], nl=False)
-            typer.echo(f" {c.name:<16} {c.detail}")
+            _secho(f"{c.status.value:<5}", fg=colors[c.status], nl=False)
+            _echo(f" {c.name:<16} {c.detail}")
     if any(c.status is CheckStatus.FAIL for c in checks):
         raise typer.Exit(1)
 
 
 def _print_deletion(result: retention.DeletionReport) -> None:
     verb = "would delete" if result.dry_run else "deleted"
-    typer.echo(
+    _echo(
         f"{verb}: {result.scans} scan(s), {result.tool_runs} tool run(s), "
         f"{result.findings} finding(s)"
     )
     if not result.dry_run:
-        typer.echo(
+        _echo(
             f"removed {result.artifacts_deleted} raw file(s) ({result.bytes_freed} bytes), "
             f"{result.entities_deleted} entit(ies), {result.report_dirs_deleted} report folder(s); "
             f"erased personal data from {result.audit_events_redacted} audit event(s)"
@@ -767,7 +793,7 @@ def forget(
         _print_deletion(preview)
         if dry_run or not preview.scans:
             if not preview.scans:
-                typer.echo(f"nothing stored about {parsed.type.value} {parsed.value!r}")
+                _echo(f"nothing stored about {parsed.type.value} {parsed.value!r}")
             return
         if not yes:
             if not sys.stdin.isatty():

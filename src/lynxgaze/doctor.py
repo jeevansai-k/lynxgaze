@@ -53,7 +53,18 @@ def _data_dir_checks(app: AppContext) -> list[Check]:
     try:
         with tempfile.NamedTemporaryFile(dir=data_dir, prefix=".doctor-"):
             pass
-        checks.append(Check("data directory", CheckStatus.PASS, f"{data_dir} is writable"))
+        mode = data_dir.stat().st_mode & 0o777
+        if mode & 0o077:
+            checks.append(
+                Check(
+                    "data directory",
+                    CheckStatus.WARN,
+                    f"{data_dir} is writable but other users can access it (mode {mode:o}); "
+                    f"run: chmod 700 {data_dir}",
+                )
+            )
+        else:
+            checks.append(Check("data directory", CheckStatus.PASS, f"{data_dir} is writable"))
     except OSError as exc:
         checks.append(Check("data directory", CheckStatus.FAIL, f"{data_dir}: {exc}"))
         return checks
