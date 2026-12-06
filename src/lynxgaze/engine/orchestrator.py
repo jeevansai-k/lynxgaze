@@ -34,6 +34,7 @@ from lynxgaze.domain import (
     FindingKind,
     HealthReport,
     HealthState,
+    JobStatus,
     LegalBasis,
     Polarity,
     RunStatus,
@@ -55,7 +56,7 @@ from lynxgaze.guardrails.terms import TERMS_VERSION
 from lynxgaze.log import get_logger
 from lynxgaze.sandbox import Sandbox
 from lynxgaze.storage import repo
-from lynxgaze.storage.models import Assessment, FindingRow, RelationshipRow, Scan
+from lynxgaze.storage.models import Assessment, FindingRow, Job, RelationshipRow, Scan
 
 log = get_logger(__name__)
 
@@ -72,6 +73,15 @@ class ScanRequest:
     legal_basis: LegalBasis
     tools: tuple[str, ...] = ()
     use_cache: bool = True
+    #: Who asks (a web user); defaults to the context's operator (the CLI user).
+    operator: str | None = None
+    #: Follow up on in-scope infrastructure found by this scan (depth 1).
+    pivot: bool = False
+    parent_scan_id: str | None = None
+
+
+def _job_options(request: ScanRequest) -> dict[str, object]:
+    return {"tools": list(request.tools), "use_cache": request.use_cache, "pivot": request.pivot}
 
 
 @dataclass
@@ -178,10 +188,17 @@ class Orchestrator:
 
     # -- scan --------------------------------------------------------------------
 
-    async def scan(self, request: ScanRequest) -> ScanOutcome:
+    def _operator(self, request: ScanRequest) -> str:
+        return request.operator or self.app.operator
+
+    def _open(
+        self, request: ScanRequest, *, queued: bool
+    ) -> tuple[str, policy.PolicyDecision, list[Adapter]]:
+        """Check consent and policy, record the scan and its first audit event."""
         app = self.app
         seed = request.seed
-        consent.require(app.db, app.operator)
+        operator = self._operator(request)
+        consent.require(app.db, operator)
         now = utcnow()
         decision = policy.evaluate(
             seed,
@@ -191,19 +208,26 @@ class Orchestrator:
             today=date.today(),
         )
         adapters = self.route(seed.type, request.tools)
+        if not decision.allowed:
+            status, action = ScanStatus.REFUSED, "scan.refused"
+        elif queued:
+            status, action = ScanStatus.PENDING, "scan.queued"
+        else:
+            status, action = ScanStatus.RUNNING, "scan.start"
 
         with app.db.session() as session:
             scan = Scan(
                 seed_raw=seed.raw,
                 seed_type=str(seed.type),
                 seed_value=seed.value,
-                status=str(ScanStatus.RUNNING if decision.allowed else ScanStatus.REFUSED),
-                operator=app.operator,
+                status=str(status),
+                operator=operator,
                 purpose=request.purpose.strip(),
                 legal_basis=str(request.legal_basis),
                 scope_name=decision.scope_name,
                 consent_version=TERMS_VERSION,
                 refusal_reason=decision.reason,
+                parent_scan_id=request.parent_scan_id,
                 created_at=now,
                 expires_at=now + timedelta(days=app.settings.retention_days),
                 finished_at=None if decision.allowed else now,
@@ -211,10 +235,14 @@ class Orchestrator:
             session.add(scan)
             session.flush()
             scan_id = scan.id
+            if queued and decision.allowed:
+                session.add(
+                    Job(scan_id=scan_id, status=JobStatus.QUEUED, options=_job_options(request))
+                )
             append_event(
                 session,
-                actor=app.operator,
-                action="scan.start" if decision.allowed else "scan.refused",
+                actor=operator,
+                action=action,
                 target=scan_id,
                 subject_ref=scan_id,
                 details={
@@ -223,6 +251,7 @@ class Orchestrator:
                     "scope": decision.scope_name,
                     "reason": decision.reason,
                     "tools": [a.name for a in adapters],
+                    "parent": request.parent_scan_id,
                 },
                 # Personal data: erased from the log when the scan's retention ends.
                 sensitive={
@@ -231,10 +260,107 @@ class Orchestrator:
                     "warning": decision.warning,
                 },
             )
+        return scan_id, decision, adapters
 
+    async def scan(self, request: ScanRequest) -> ScanOutcome:
+        """Record a scan and run it now, in this process (the CLI)."""
+        scan_id, decision, adapters = self._open(request, queued=False)
         if not decision.allowed:
             return ScanOutcome(scan_id, ScanStatus.REFUSED, refused_reason=decision.reason)
+        return await self._run_scan(scan_id, request, decision, adapters)
 
+    def submit(self, request: ScanRequest) -> ScanOutcome:
+        """Record a scan for the worker. Returns ``pending``, or ``refused`` at once."""
+        scan_id, decision, _ = self._open(request, queued=True)
+        if not decision.allowed:
+            return ScanOutcome(scan_id, ScanStatus.REFUSED, refused_reason=decision.reason)
+        outcome = ScanOutcome(scan_id, ScanStatus.PENDING)
+        if decision.warning:
+            outcome.warnings.append(decision.warning)
+        return outcome
+
+    async def run_queued(self, scan_id: str) -> ScanOutcome:
+        """Run a scan recorded by :meth:`submit` (called by the worker).
+
+        Consent and policy are checked again: a scope can expire, or the terms
+        change, while the scan waits in the queue.
+        """
+        app = self.app
+        with app.db.session() as session:
+            stored = session.get(Scan, scan_id)
+            if stored is None:
+                raise LookupError(f"scan not found: {scan_id}")
+            if stored.status != ScanStatus.PENDING:
+                raise ValueError(f"scan {scan_id} is {stored.status}, not pending")
+            job = session.scalars(select(Job).where(Job.scan_id == scan_id)).first()
+            options = dict(job.options) if job else {}
+            request = ScanRequest(
+                seed=Seed(
+                    raw=stored.seed_raw, type=SeedType(stored.seed_type), value=stored.seed_value
+                ),
+                purpose=stored.purpose,
+                legal_basis=LegalBasis(stored.legal_basis),
+                tools=tuple(options.get("tools") or ()),
+                use_cache=bool(options.get("use_cache", True)),
+                operator=stored.operator,
+                pivot=bool(options.get("pivot", False)),
+                parent_scan_id=stored.parent_scan_id,
+            )
+        operator = self._operator(request)
+        refusal: str | None = None
+        decision: policy.PolicyDecision | None = None
+        if not consent.has_accepted(app.db, operator):
+            refusal = "the operator has not accepted the current terms of use"
+        else:
+            decision = policy.evaluate(
+                request.seed,
+                purpose=request.purpose,
+                legal_basis=request.legal_basis,
+                settings=app.settings.scope,
+                today=date.today(),
+            )
+            if not decision.allowed:
+                refusal = decision.reason
+        try:
+            adapters = self.route(request.seed.type, request.tools)
+        except ValueError as exc:  # a tool was removed from the config meanwhile
+            refusal = refusal or str(exc)
+            adapters = []
+
+        with app.db.session() as session:
+            stored = session.get(Scan, scan_id)
+            if stored is None:  # deleted while it waited
+                raise LookupError(f"scan not found: {scan_id}")
+            stored.status = str(ScanStatus.REFUSED if refusal else ScanStatus.RUNNING)
+            if refusal:
+                stored.refusal_reason = refusal
+                stored.finished_at = utcnow()
+            append_event(
+                session,
+                actor=operator,
+                action="scan.refused" if refusal else "scan.start",
+                target=scan_id,
+                subject_ref=scan_id,
+                details={
+                    "seed_type": str(request.seed.type),
+                    "queued": True,
+                    "reason": refusal,
+                    "tools": [a.name for a in adapters],
+                },
+            )
+        if refusal or decision is None:
+            return ScanOutcome(scan_id, ScanStatus.REFUSED, refused_reason=refusal)
+        return await self._run_scan(scan_id, request, decision, adapters)
+
+    async def _run_scan(
+        self,
+        scan_id: str,
+        request: ScanRequest,
+        decision: policy.PolicyDecision,
+        adapters: list[Adapter],
+    ) -> ScanOutcome:
+        app = self.app
+        seed = request.seed
         outcome = ScanOutcome(scan_id, ScanStatus.RUNNING)
         if not request.tools:
             outcome.not_configured = self.not_configured(seed.type)
@@ -255,6 +381,11 @@ class Orchestrator:
             self._correlate(scan_id, seed)
             degraded = any(t.status in _DEGRADED_STATUSES for t in outcome.tools)
             outcome.status = ScanStatus.COMPLETED_DEGRADED if degraded else ScanStatus.COMPLETED
+        except asyncio.CancelledError:
+            # Cancelled by the operator, or the worker is shutting down. Tool
+            # processes are stopped by the sandbox as the cancellation unwinds.
+            outcome.status = ScanStatus.CANCELLED
+            raise
         except Exception:
             outcome.status = ScanStatus.FAILED
             log.exception("scan.engine_error", scan_id=scan_id)
@@ -271,7 +402,7 @@ class Orchestrator:
                     stored.finished_at = utcnow()
                 append_event(
                     session,
-                    actor=app.operator,
+                    actor=self._operator(request),
                     action="scan.finish",
                     target=scan_id,
                     subject_ref=scan_id,

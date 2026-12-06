@@ -202,6 +202,18 @@ class ScanStatus(StrEnum):
     COMPLETED_DEGRADED = "completed_degraded"
     REFUSED = "refused"
     FAILED = "failed"
+    #: Stopped by the operator, or by a worker shutting down.
+    CANCELLED = "cancelled"
+
+
+class JobStatus(StrEnum):
+    """A queued scan's state in the worker queue."""
+
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
 
 
 class LegalBasis(StrEnum):

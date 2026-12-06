@@ -18,7 +18,7 @@ from ipaddress import IPv4Network, IPv6Network
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -132,6 +132,27 @@ class RateLimitSettings(_Strict):
     )
 
 
+class WorkerSettings(_Strict):
+    """The background worker that runs scans queued by the web app."""
+
+    #: Scans run at the same time by one worker process.
+    concurrency: int = Field(default=2, ge=1, le=32)
+    poll_seconds: float = Field(default=2.0, gt=0)
+    heartbeat_seconds: float = Field(default=10.0, gt=0)
+    #: A running job without a heartbeat for this long is marked failed.
+    stale_after_seconds: float = Field(default=120.0, gt=0)
+    #: How often the worker deletes expired scans (retention_auto_purge).
+    purge_interval_minutes: float = Field(default=60.0, gt=0)
+    #: On shutdown, running scans get this long to finish before they are cancelled.
+    shutdown_grace_seconds: float = Field(default=20.0, ge=0)
+
+    @model_validator(mode="after")
+    def _stale_after_heartbeats(self) -> WorkerSettings:
+        if self.stale_after_seconds < 3 * self.heartbeat_seconds:
+            raise ValueError("stale_after_seconds must be at least 3 x heartbeat_seconds")
+        return self
+
+
 def _default_adapters() -> dict[str, AdapterSettings]:
     return {
         "sherlock": AdapterSettings(
@@ -192,6 +213,7 @@ class Settings(BaseSettings):
     circuit_breaker: CircuitBreakerSettings = Field(default_factory=CircuitBreakerSettings)
     rate_limit: RateLimitSettings = Field(default_factory=RateLimitSettings)
     adapters: dict[str, AdapterSettings] = Field(default_factory=_default_adapters)
+    worker: WorkerSettings = Field(default_factory=WorkerSettings)
 
     @field_validator("adapters", mode="before")
     @classmethod

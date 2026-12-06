@@ -36,6 +36,7 @@ from lynxgaze.storage.models import (
     CacheEntry,
     Entity,
     FindingRow,
+    Job,
     RelationshipRow,
     Scan,
     ToolRun,
@@ -120,6 +121,7 @@ def delete_scans(
         session.execute(delete(CacheEntry).where(CacheEntry.tool_run_id.in_(chunk)))
         session.execute(delete(ArtifactRef).where(ArtifactRef.tool_run_id.in_(chunk)))
     for chunk in _chunks(scan_ids):
+        session.execute(delete(Job).where(Job.scan_id.in_(chunk)))
         session.execute(delete(FindingRow).where(FindingRow.scan_id.in_(chunk)))
         session.execute(delete(Assessment).where(Assessment.scan_id.in_(chunk)))
         session.execute(delete(RelationshipRow).where(RelationshipRow.scan_id.in_(chunk)))

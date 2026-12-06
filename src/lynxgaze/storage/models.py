@@ -8,6 +8,7 @@ from typing import Any, ClassVar
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -72,10 +73,39 @@ class Scan(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    # Set on follow-up scans of in-scope infrastructure (depth 1). A plain id,
+    # not a foreign key: retention deletes parents and children independently.
+    parent_scan_id: Mapped[str | None] = mapped_column(String(32), index=True)
 
     tool_runs: Mapped[list[ToolRun]] = relationship(
         back_populates="scan", cascade="all, delete-orphan", order_by="ToolRun.started_at"
     )
+
+
+class Job(Base):
+    """A scan waiting for, or being run by, a worker.
+
+    Workers claim the oldest queued job with ``SELECT ... FOR UPDATE SKIP
+    LOCKED`` (PostgreSQL) and a conditional update, so each job runs once.
+    """
+
+    __tablename__ = "job"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    scan_id: Mapped[str] = mapped_column(
+        ForeignKey("scan.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    status: Mapped[str] = mapped_column(String(16), index=True)
+    # Run options that are not stored on the scan: tools, use_cache, pivot.
+    options: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    worker: Mapped[str | None] = mapped_column(String(255))
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, default=False)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    claimed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class ToolRun(Base):
